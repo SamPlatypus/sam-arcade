@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "TerraBot — Permaculture Q&A",
+  "short_name": "TerraBot",
+  "description": "An offline permaculture Q&A that answers from the Understory course notes: the ethics, Holmgren's twelve principles, and the 72-hour PDC topics. Nothing leaves your device.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14110e",
+  "theme_color": "#14110e",
+  "categories": ["education", "books"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

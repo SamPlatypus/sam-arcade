@@ -1,0 +1,3235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Fluid Ripple</title>
+  <meta name="description" content="An interactive fluid surface. Tap and drag to send waves across the screen. Works offline.">
+  <meta name="theme-color" content="#04303d">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ripple">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iYmciIGN4PSI1MCUiIGN5PSI0MiUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBkN2Y4ZSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiMwNTQ0NWEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDIxNjI2Ii8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJkcm9wIiBjeD0iNDUlIiBjeT0iNDAlIiByPSI2MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOGZlM2Q2Ii8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCNiZykiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM5ZmYwZTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMjcyIiByeD0iMTk2IiByeT0iODYiIHN0cm9rZS13aWR0aD0iMTAiIG9wYWNpdHk9IjAuMjgiLz4KICAgIDxlbGxpcHNlIGN4PSIyNTYiIGN5PSIyNzIiIHJ4PSIxNDAiIHJ5PSI2MCIgc3Ryb2tlLXdpZHRoPSIxMyIgb3BhY2l0eT0iMC41Ii8+CiAgICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMjcyIiByeD0iODQiIHJ5PSIzNSIgc3Ryb2tlLXdpZHRoPSIxNiIgb3BhY2l0eT0iMC44Ii8+CiAgPC9nPgogIDxlbGxpcHNlIGN4PSIyNTYiIGN5PSIyNzIiIHJ4PSIzMCIgcnk9IjEyIiBmaWxsPSJ1cmwoI2Ryb3ApIi8+CiAgPHBhdGggZD0iTTI1NiAxMDRjMCAwLTM4IDUyLTM4IDgyYTM4IDM4IDAgMCAwIDc2IDBjMC0zMC0zOC04Mi0zOC04MnoiIGZpbGw9InVybCgjZHJvcCkiLz4KPC9zdmc+Cg==" type="image/svg+xml">
+  <style>
+/* Fluid Ripple — interface styles.
+   The canvas owns the whole screen; controls float above it on frosted glass
+   and respect device safe areas (notches, home indicators, rounded corners). */
+
+:root {
+  --accent: #5fe1d4;
+  --accent-ink: #022a2a;
+  --bg: #04303d;
+  --text: #eef6fb;
+  --muted: rgba(226, 238, 246, 0.66);
+  --faint: rgba(226, 238, 246, 0.38);
+  --glass: rgba(8, 16, 26, 0.46);
+  --glass-strong: rgba(9, 15, 24, 0.80);
+  --stroke: rgba(255, 255, 255, 0.12);
+  --stroke-strong: rgba(255, 255, 255, 0.22);
+  --track: rgba(255, 255, 255, 0.14);
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  --radius: 22px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --gutter: 16px;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body { position: fixed; inset: 0; }
+
+button { font: inherit; color: inherit; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------------ stage */
+.stage {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* ------------------------------------------------------------- floating UI */
+.fab {
+  position: fixed;
+  z-index: 10;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 0.6s var(--ease), transform 0.35s var(--ease-out), background-color 0.2s;
+}
+.fab:hover { background: rgba(20, 30, 44, 0.6); }
+.fab:active { transform: scale(0.92); }
+.fab-left { left: calc(var(--gutter) + var(--sal)); bottom: calc(var(--gutter) + var(--sab)); }
+.fab-right { right: calc(var(--gutter) + var(--sar)); bottom: calc(var(--gutter) + var(--sab)); }
+.fab-top { right: calc(var(--gutter) + var(--sar)); top: calc(var(--gutter) + var(--sat)); width: 44px; height: 44px; }
+.fab-top svg { width: 20px; height: 20px; }
+.fab-top .ic-exit { display: none; }
+.is-fullscreen .fab-top .ic-enter { display: none; }
+.is-fullscreen .fab-top .ic-exit { display: block; }
+.fab .calm { stroke: var(--accent); }
+
+/* While a finger is on the water the controls step back. */
+body.dim .fab { opacity: 0.16; transition-duration: 0.25s; }
+body.sheet-open .fab { opacity: 0; transform: scale(0.8); pointer-events: none; }
+body.zen .fab, body.zen .stats { opacity: 0; pointer-events: none; }
+
+.fab.pop { animation: pop 0.5s var(--ease-out); }
+@keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(0.86); } 100% { transform: scale(1); } }
+
+/* ------------------------------------------------------------------- hint */
+.hint {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+  transition: opacity 0.9s var(--ease);
+}
+.hint p {
+  margin: 24px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+.hint-rings { position: relative; width: 84px; height: 84px; }
+.hint-rings span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  opacity: 0;
+  animation: ring 2.4s var(--ease) infinite;
+}
+.hint-rings span:nth-child(2) { animation-delay: 0.5s; }
+.hint-rings span:nth-child(3) { animation-delay: 1s; }
+@keyframes ring { 0% { transform: scale(0.15); opacity: 0.9; } 100% { transform: scale(1.4); opacity: 0; } }
+.hint.gone { opacity: 0; }
+
+/* ------------------------------------------------------------------ stats */
+.stats {
+  position: fixed;
+  z-index: 6;
+  left: calc(12px + var(--sal));
+  top: calc(12px + var(--sat));
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #d8f5ef;
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  pointer-events: none;
+  white-space: pre;
+}
+
+/* ------------------------------------------------------------------ sheet */
+.sheet {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 0;
+  width: min(560px, 100%);
+  max-height: min(80dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--stroke);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -10px 50px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, calc(100% + 24px));
+  transition: transform 0.48s var(--ease-out), visibility 0s linear 0.48s;
+  visibility: hidden;
+  will-change: transform;
+}
+.sheet.open {
+  transform: translate(-50%, var(--drag, 0px));
+  transition: transform 0.48s var(--ease-out), visibility 0s;
+  visibility: visible;
+}
+.sheet.dragging { transition: none; }
+
+.sheet-grab { touch-action: none; cursor: grab; flex: none; }
+.grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 9px auto 0;
+  border-radius: 3px;
+  background: var(--stroke-strong);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px 4px 22px;
+}
+.sheet-head h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: 0.01em; }
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: var(--muted);
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 4px 22px calc(18px + var(--sab));
+}
+
+/* --------------------------------------------------------------- controls */
+.control { padding: 10px 0 12px; }
+.control-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.control label, .control .label { font-weight: 560; font-size: 15px; }
+.control output { color: var(--accent); font-size: 13.5px; font-variant-numeric: tabular-nums; font-weight: 560; }
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+input[type="range"] {
+  --fill: 50%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) 0 var(--fill), var(--track) var(--fill) 100%);
+}
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 0 var(--accent);
+  transition: box-shadow 0.2s var(--ease), transform 0.2s var(--ease);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent); }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
+input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--accent); }
+
+/* Color map swatches */
+.swatches {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 8px;
+  margin: 0 -22px;
+  padding-left: 22px;
+  padding-right: 22px;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 22px;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+.swatches::-webkit-scrollbar { display: none; }
+.swatch {
+  flex: none;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  scroll-snap-align: start;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.swatch .chip {
+  width: 72px;
+  height: 46px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  position: relative;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease);
+}
+.swatch[aria-checked="true"] { color: var(--text); font-weight: 600; }
+.swatch[aria-checked="true"] .chip { box-shadow: 0 0 0 2px var(--glass-strong), 0 0 0 4px var(--accent); transform: translateY(-1px); }
+.swatch:active .chip { transform: scale(0.95); }
+.swatch:focus-visible { outline: none; }
+.swatch:focus-visible .chip { box-shadow: 0 0 0 2px var(--glass-strong), 0 0 0 4px #fff; }
+
+/* Buttons */
+.actions { display: flex; gap: 10px; padding: 8px 0 6px; }
+.btn {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.06);
+  font-weight: 600;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.2s, transform 0.15s var(--ease), border-color 0.2s, color 0.2s;
+}
+.btn svg { width: 20px; height: 20px; }
+.btn:active { transform: scale(0.97); }
+.btn:hover { background: rgba(255, 255, 255, 0.1); }
+.btn-primary { flex: 1; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, #fff); }
+.btn-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.btn-ghost { width: 100%; margin-top: 8px; color: var(--muted); }
+.btn-install { width: 100%; margin-top: 10px; border-color: var(--accent); color: var(--accent); }
+.btn:focus-visible, .fab:focus-visible, .icon-btn:focus-visible, .segmented button:focus-visible, .more summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Fine-tune disclosure */
+.more { margin-top: 10px; border-top: 1px solid var(--stroke); }
+.more summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary svg { width: 20px; height: 20px; transition: transform 0.3s var(--ease); }
+.more[open] summary svg { transform: rotate(180deg); }
+.more[open] summary { color: var(--text); }
+
+/* Segmented control */
+.segmented {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--stroke);
+}
+.segmented button {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.2s, color 0.2s;
+}
+.segmented button[aria-checked="true"] { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+
+/* Switches */
+.switches { display: grid; gap: 2px; padding: 6px 0; }
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--track);
+  transition: background-color 0.25s var(--ease);
+}
+.switch .track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s var(--ease-out);
+}
+.switch input:checked + .track { background: var(--accent); }
+.switch input:checked + .track::after { transform: translateX(18px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* About / install */
+.about {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--stroke);
+  font-size: 13px;
+  color: var(--muted);
+}
+.about-row { display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot.ok { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+.ios-hint { margin: 10px 0 0; }
+.keys { margin: 10px 0 0; color: var(--faint); }
+kbd {
+  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--stroke-strong);
+  color: var(--muted);
+}
+@media (hover: none) and (pointer: coarse) { .keys, #row-hover { display: none; } }
+/* With a mouse, horizontal scrolling is awkward: lay the color maps out as a grid. */
+@media (hover: hover) and (pointer: fine) {
+  .swatches { flex-wrap: wrap; overflow: visible; margin: 0; padding: 6px 2px 8px; }
+}
+
+/* ------------------------------------------------------------------ toast */
+.toast {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(86px + var(--sab));
+  max-width: calc(100% - 2 * var(--gutter));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 14px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  pointer-events: none;
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease-out);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast:not(:has(.toast-action:not([hidden]))) { padding-right: 16px; }
+.toast-action {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ fatal */
+.fatal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, #0a4b5c, #02121c 70%);
+}
+.fatal h1 { margin: 0 0 8px; font-size: 22px; }
+.fatal p { margin: 0; color: var(--muted); max-width: 34ch; }
+
+/* ------------------------------------------------ landscape phones: side panel */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sheet {
+    left: auto;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(380px, 56vw);
+    max-height: none;
+    border-radius: var(--radius) 0 0 var(--radius);
+    border-bottom: 1px solid var(--stroke);
+    border-right: 0;
+    transform: translateX(calc(100% + 24px));
+    padding-right: var(--sar);
+  }
+  .sheet.open { transform: translateX(var(--drag-x, 0px)); }
+  .sheet-grab .grabber { display: none; }
+  .sheet-head { padding-top: calc(10px + var(--sat)); }
+  .toast { bottom: calc(20px + var(--sab)); }
+}
+
+/* Light color maps: give the glass more body so it still separates. */
+body.light-map { --glass: rgba(16, 22, 32, 0.62); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .sheet.open, .toast, .fab, .hint { transition-duration: 0.01s !important; }
+  .hint-rings span { animation: none; opacity: 0.6; transform: scale(0.8); }
+}
+</style>
+</head>
+<body>
+  <main id="stage" class="stage" aria-label="Fluid surface. Tap or drag to make waves."></main>
+
+  <div class="hint" id="hint" aria-hidden="true">
+    <div class="hint-rings"><span></span><span></span><span></span></div>
+    <p>Touch the surface</p>
+  </div>
+
+  <pre class="stats" id="stats" hidden></pre>
+
+  <button class="fab fab-left" id="btn-clear" type="button" aria-label="Clear surface" title="Clear surface (C)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c1.5-1.6 3-1.6 4.5 0s3 1.6 4.5 0 3-1.6 4.5 0 3 1.6 4.5 0"/><path d="M3 15.5h18" class="calm"/></svg>
+  </button>
+  <button class="fab fab-right" id="btn-controls" type="button" aria-label="Open controls" aria-controls="sheet" aria-expanded="false" title="Controls (S)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+  <button class="fab fab-top" id="btn-fullscreen" type="button" aria-label="Enter full screen" title="Full screen (F)" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="ic-enter"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="ic-exit"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+  </button>
+
+  <section class="sheet" id="sheet" aria-labelledby="sheet-title" role="dialog" aria-modal="false" inert>
+    <div class="sheet-grab" id="sheet-grab">
+      <span class="grabber" aria-hidden="true"></span>
+      <header class="sheet-head">
+        <h2 id="sheet-title">Surface</h2>
+        <button class="icon-btn" id="sheet-close" type="button" aria-label="Close controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+    </div>
+
+    <div class="sheet-body" id="sheet-body">
+      <div class="control">
+        <div class="control-row">
+          <label for="ctl-viscosity">Viscosity</label>
+          <output id="out-viscosity" for="ctl-viscosity"></output>
+        </div>
+        <input type="range" id="ctl-viscosity" data-key="viscosity" min="0" max="1" step="0.001">
+        <div class="scale"><span>Water</span><span>Honey</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-row">
+          <label for="ctl-strength">Wave strength</label>
+          <output id="out-strength" for="ctl-strength"></output>
+        </div>
+        <input type="range" id="ctl-strength" data-key="strength" min="0" max="1" step="0.001">
+        <div class="scale"><span>Whisper</span><span>Storm</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-row">
+          <span class="label" id="lbl-palette">Color map</span>
+          <output id="out-palette"></output>
+        </div>
+        <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="lbl-palette"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="sheet-clear" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c1.5-1.6 3-1.6 4.5 0s3 1.6 4.5 0 3-1.6 4.5 0 3 1.6 4.5 0"/><path d="M3 15.5h18"/></svg>
+          Clear surface
+        </button>
+        <button class="btn btn-toggle" id="tgl-rain" type="button" aria-pressed="false" title="Rain (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l-2 4M14 3l-2 4M20 4l-2 4M7 13l-2 4M13 12l-2 4M19 13l-2 4"/></svg>
+          Rain
+        </button>
+      </div>
+
+      <details class="more" id="more">
+        <summary>
+          <span>Fine-tune</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="more-body">
+          <div class="control">
+            <div class="control-row"><label for="ctl-speed">Wave speed</label><output id="out-speed" for="ctl-speed"></output></div>
+            <input type="range" id="ctl-speed" data-key="speed" min="0" max="1" step="0.001">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="ctl-size">Ripple size</label><output id="out-size" for="ctl-size"></output></div>
+            <input type="range" id="ctl-size" data-key="size" min="0" max="1" step="0.001">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="ctl-decay">Damping</label><output id="out-decay" for="ctl-decay" title="Time for a wave to lose half its height"></output></div>
+            <input type="range" id="ctl-decay" data-key="decay" min="0" max="1" step="0.001">
+            <div class="scale"><span>Lingering</span><span>Quick calm</span></div>
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="ctl-lighting">Gloss</label><output id="out-lighting" for="ctl-lighting"></output></div>
+            <input type="range" id="ctl-lighting" data-key="lighting" min="0" max="1" step="0.001">
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span class="label" id="lbl-edges">Edges</span></div>
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-edges" data-key="edges">
+              <button type="button" role="radio" data-value="reflect">Reflect</button>
+              <button type="button" role="radio" data-value="absorb">Absorb</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span class="label" id="lbl-quality">Quality</span><output id="out-quality"></output></div>
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-quality" data-key="quality">
+              <button type="button" role="radio" data-value="auto">Auto</button>
+              <button type="button" role="radio" data-value="low">Low</button>
+              <button type="button" role="radio" data-value="medium">Med</button>
+              <button type="button" role="radio" data-value="high">High</button>
+              <button type="button" role="radio" data-value="ultra">Ultra</button>
+            </div>
+          </div>
+
+          <div class="switches">
+            <label class="switch"><input type="checkbox" data-key="pulse"><span class="track"></span><span>Hold to pulse</span></label>
+            <label class="switch" id="row-hover"><input type="checkbox" data-key="hover"><span class="track"></span><span>Mouse hover wake</span></label>
+            <label class="switch" id="row-haptics"><input type="checkbox" data-key="haptics"><span class="track"></span><span>Haptics</span></label>
+            <label class="switch"><input type="checkbox" data-key="showStats"><span class="track"></span><span>Performance stats</span></label>
+          </div>
+
+          <button class="btn btn-ghost" id="btn-reset" type="button">Reset to defaults</button>
+        </div>
+      </details>
+
+      <footer class="about">
+        <div class="about-row">
+          <span class="dot" id="offline-dot" aria-hidden="true"></span>
+          <span id="offline-status">Runs entirely on this device</span>
+        </div>
+        <button class="btn btn-install" id="btn-install" type="button" hidden>Install app</button>
+        <p class="ios-hint" id="ios-hint" hidden>To install: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+        <p class="keys" id="keys">Keys: <kbd>C</kbd> clear · <kbd>S</kbd> controls · <kbd>R</kbd> rain · <kbd>F</kbd> full screen · <kbd>1</kbd>–<kbd>9</kbd> color maps</p>
+      </footer>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-msg" id="toast-msg"></span>
+    <button class="toast-action" id="toast-action" type="button" hidden></button>
+  </div>
+
+  <div class="fatal" id="fatal" hidden>
+    <h1>Fluid Ripple</h1>
+    <p id="fatal-msg">This browser could not start the simulation.</p>
+  </div>
+
+  <noscript><div class="fatal"><h1>Fluid Ripple</h1><p>JavaScript is needed to run the simulation.</p></div></noscript>
+  <script>window.FR = { singleFile: true };</script>
+  <script>
+/* ---- js/palettes.js ---- */
+/*
+ * Fluid Ripple — color maps.
+ *
+ * Each palette is a list of gradient stops plus a few lighting hints that the
+ * renderers use. Two mapping modes exist:
+ *
+ *   signed  – color follows surface height: troughs → start of the ramp,
+ *             the calm surface → middle, crests → end.
+ *   energy  – color follows wave energy (slope + |height|): the calm surface is
+ *             the darkest color and moving wavefronts light up.
+ *
+ * Ramps are interpolated in OKLab so gradients stay perceptually even (no muddy
+ * midpoints), then baked into a 256-entry RGBA lookup table.
+ */
+(function (FR) {
+  'use strict';
+
+  const PALETTES = [
+    {
+      id: 'lagoon', name: 'Lagoon', mode: 'signed',
+      stops: [[0, '#01101d'], [0.22, '#043552'], [0.5, '#0a6c7f'], [0.68, '#25a9ab'], [0.84, '#8fe3d6'], [1, '#f3fffb']],
+      gain: 2.2, normal: 21, diffuse: 0.95, spec: 1.0, shine: 80, caustic: 11, fresnel: 0.35, vignette: 0.32,
+      specColor: '#ffffff', accent: '#7cf2e4', sky: '#c4f3ff', ui: '#5fe1d4', theme: '#04303d'
+    },
+    {
+      id: 'midnight', name: 'Midnight', mode: 'energy',
+      stops: [[0, '#02040d'], [0.25, '#071a45'], [0.55, '#2253c4'], [0.8, '#86b9ff'], [1, '#f2f8ff']],
+      gain: 1.6, slopeGain: 24, normal: 19, diffuse: 0.7, spec: 0.9, shine: 90, caustic: 8, fresnel: 0.2, vignette: 0.4,
+      specColor: '#dbe9ff', accent: '#6fa8ff', sky: '#1a3a7a', ui: '#7fb0ff', theme: '#02040d'
+    },
+    {
+      id: 'magma', name: 'Magma', mode: 'energy',
+      stops: [[0, '#060208'], [0.22, '#2b0a3c'], [0.45, '#7b1d5e'], [0.66, '#d1443a'], [0.85, '#f9a23f'], [1, '#fff3b8']],
+      gain: 1.7, slopeGain: 26, normal: 17, diffuse: 0.6, spec: 0.75, shine: 60, caustic: 8, fresnel: 0.15, vignette: 0.4,
+      specColor: '#ffe2b0', accent: '#ff8a3d', sky: '#3a0d2a', ui: '#ff9a52', theme: '#060208'
+    },
+    {
+      id: 'aurora', name: 'Aurora', mode: 'energy',
+      stops: [[0, '#01070b'], [0.28, '#043a3a'], [0.52, '#0fa07a'], [0.74, '#69eec0'], [0.9, '#b591ff'], [1, '#f4ebff']],
+      gain: 1.6, slopeGain: 24, normal: 19, diffuse: 0.65, spec: 0.8, shine: 80, caustic: 8, fresnel: 0.2, vignette: 0.4,
+      specColor: '#e8fff6', accent: '#59f0b8', sky: '#0e2f3a', ui: '#62f0bd', theme: '#01070b'
+    },
+    {
+      id: 'sunset', name: 'Sunset', mode: 'signed',
+      stops: [[0, '#10071f'], [0.26, '#321649'], [0.5, '#6a2a5d'], [0.7, '#d45f60'], [0.86, '#ffb48a'], [1, '#fff3e3']],
+      gain: 2.0, normal: 19, diffuse: 0.9, spec: 0.9, shine: 70, caustic: 10, fresnel: 0.3, vignette: 0.32,
+      specColor: '#fff1dc', accent: '#ffb08a', sky: '#ffd7c2', ui: '#ff8f7a', theme: '#2e1238'
+    },
+    {
+      id: 'mercury', name: 'Mercury', mode: 'signed',
+      stops: [[0, '#06080b'], [0.3, '#272c33'], [0.5, '#5c636c'], [0.7, '#aab2bc'], [1, '#ffffff']],
+      gain: 1.4, normal: 27, diffuse: 1.25, spec: 1.6, shine: 140, caustic: 6, fresnel: 0.6, vignette: 0.38,
+      specColor: '#ffffff', accent: '#dfe7f2', sky: '#e9eef5', ui: '#cfd8e3', theme: '#1d2127'
+    },
+    {
+      id: 'neon', name: 'Neon', mode: 'energy',
+      stops: [[0, '#000000'], [0.3, '#2a0640'], [0.55, '#c4148e'], [0.78, '#1fd2ff'], [1, '#ecffff']],
+      gain: 1.7, slopeGain: 28, normal: 17, diffuse: 0.5, spec: 0.8, shine: 70, caustic: 10, fresnel: 0.15, vignette: 0.45,
+      specColor: '#ffffff', accent: '#ff3fb4', sky: '#1a0630', ui: '#ff5ec4', theme: '#000000'
+    },
+    {
+      id: 'ink', name: 'Ink', mode: 'signed',
+      stops: [[0, '#141b26'], [0.3, '#76839a'], [0.5, '#e9ecef'], [0.66, '#f6f7f8'], [1, '#ffffff']],
+      gain: 2.0, normal: 19, diffuse: 0.55, spec: 0.35, shine: 60, caustic: 0, fresnel: 0.1, vignette: 0.12,
+      specColor: '#ffffff', accent: '#2a3446', sky: '#ffffff', ui: '#3c4a63', theme: '#e9ecef', light: true
+    },
+    {
+      id: 'thermal', name: 'Thermal', mode: 'signed',
+      stops: [[0, '#a6e1ff'], [0.22, '#2f7fe6'], [0.42, '#0d2140'], [0.5, '#0b0f16'], [0.58, '#3f1410'], [0.78, '#e8562d'], [1, '#ffd9a0']],
+      gain: 2.2, normal: 15, diffuse: 0.45, spec: 0.6, shine: 70, caustic: 6, fresnel: 0.1, vignette: 0.3,
+      specColor: '#ffffff', accent: '#ff7a45', sky: '#14202e', ui: '#ff8a5c', theme: '#0b0f16'
+    }
+  ];
+
+  const byId = Object.create(null);
+  PALETTES.forEach(p => { byId[p.id] = p; });
+
+  // ---- color math -----------------------------------------------------------
+
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  const toLinear = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const toSrgb = c => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+
+  function rgbToOklab(rgb) {
+    const r = toLinear(rgb[0]), g = toLinear(rgb[1]), b = toLinear(rgb[2]);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    ];
+  }
+
+  function oklabToRgb(lab) {
+    const l_ = lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2];
+    const m_ = lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2];
+    const s_ = lab[0] - 0.0894841775 * lab[1] - 1.2914855480 * lab[2];
+    const l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_;
+    const clamp01 = v => Math.min(1, Math.max(0, v));
+    return [
+      clamp01(toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)),
+      clamp01(toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)),
+      clamp01(toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s))
+    ];
+  }
+
+  /** Bake a palette into a size×1 RGBA8 lookup table. */
+  function buildLUT(palette, size) {
+    size = size || 256;
+    const stops = palette.stops.map(([pos, hex]) => ({ pos, lab: rgbToOklab(hexToRgb(hex)) }));
+    const out = new Uint8Array(size * 4);
+    let k = 0;
+    for (let i = 0; i < size; i++) {
+      const t = i / (size - 1);
+      while (k < stops.length - 2 && t > stops[k + 1].pos) k++;
+      const a = stops[k], b = stops[k + 1];
+      const span = Math.max(1e-6, b.pos - a.pos);
+      let u = Math.min(1, Math.max(0, (t - a.pos) / span));
+      u = u * u * (3 - 2 * u) * 0.35 + u * 0.65; // soften the joints between stops
+      const lab = [0, 1, 2].map(j => a.lab[j] + (b.lab[j] - a.lab[j]) * u);
+      const rgb = oklabToRgb(lab);
+      out[i * 4] = Math.round(rgb[0] * 255);
+      out[i * 4 + 1] = Math.round(rgb[1] * 255);
+      out[i * 4 + 2] = Math.round(rgb[2] * 255);
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+
+  /** CSS gradient for swatches in the UI. */
+  function cssGradient(palette, angle) {
+    const parts = palette.stops.map(([pos, hex]) => `${hex} ${(pos * 100).toFixed(1)}%`);
+    return `linear-gradient(${angle || 90}deg, ${parts.join(', ')})`;
+  }
+
+  FR.palettes = { list: PALETTES, byId, buildLUT, cssGradient, hexToRgb };
+})(window.FR = window.FR || {});
+
+/* ---- js/settings.js ---- */
+/*
+ * Fluid Ripple — settings model.
+ *
+ * UI controls are normalized to 0..1 and mapped onto physical quantities here,
+ * using exponential curves so each slider feels even across its whole range.
+ * All physical units are in CSS pixels and seconds, which keeps the look
+ * identical across screen densities and quality levels.
+ */
+(function (FR) {
+  'use strict';
+
+  const STORAGE_KEY = 'fluid-ripple.settings.v1';
+
+  const DEFAULTS = Object.freeze({
+    viscosity: 0.28,   // Water … Honey
+    strength: 0.55,    // Whisper … Storm
+    palette: 'lagoon',
+    speed: 0.5,        // wave propagation speed
+    size: 0.42,        // ripple (brush) size
+    decay: 0.4,        // how fast motion dies out
+    lighting: 0.8,     // flat color map … glossy liquid
+    edges: 'reflect',  // reflect | absorb
+    quality: 'auto',   // auto | low | medium | high | ultra
+    rain: false,
+    pulse: true,       // holding a finger still emits rhythmic rings
+    hover: true,       // mouse hover leaves a light wake (desktop)
+    haptics: true,
+    showStats: false
+  });
+
+  /* Quality presets: sim cell size in CSS px, max render scale, filtering. */
+  const QUALITY = Object.freeze({
+    low:    { cell: 4,   dpr: 1,   bicubic: false, label: 'Low' },
+    medium: { cell: 3,   dpr: 1.5, bicubic: true,  label: 'Medium' },
+    high:   { cell: 2,   dpr: 2,   bicubic: true,  label: 'High' },
+    ultra:  { cell: 1.5, dpr: 3,   bicubic: true,  label: 'Ultra' }
+  });
+  const QUALITY_ORDER = ['low', 'medium', 'high', 'ultra'];
+
+  const expMap = (lo, hi) => s => lo * Math.pow(hi / lo, s);
+
+  const map = {
+    /** Kinematic viscosity in px²/s — damps short ripples far more than long swells. */
+    viscosity: expMap(1.5, 320),
+    /** Thick fluids also carry waves more slowly (0..1 viscosity → speed factor). */
+    viscousSlowdown: s => 1 - 0.42 * s * s,
+    /** Peak displacement of a tap (negative = pushes the surface down). */
+    tapAmplitude: s => -expMap(0.25, 6)(s),
+    /** Wave speed in px/s. */
+    speed: expMap(110, 900),
+    /** Gaussian radius (σ) of a touch, in px. */
+    size: expMap(3, 18),
+    /** Velocity damping rate in 1/s. */
+    decay: expMap(0.04, 4)
+  };
+
+  const bands = (labels) => s => labels[Math.min(labels.length - 1, Math.floor(s * labels.length))];
+  const labels = {
+    viscosity: bands(['Water', 'Light oil', 'Oil', 'Syrup', 'Honey']),
+    strength: bands(['Whisper', 'Gentle', 'Lively', 'Strong', 'Storm']),
+    speed: s => `${Math.round(map.speed(s))} px/s`,
+    size: s => `${map.size(s).toFixed(1)} px`,
+    decay: s => {
+      const halfLife = (2 * Math.LN2) / map.decay(s); // amplitude half-life
+      return halfLife >= 10 ? `${Math.round(halfLife)} s` : `${halfLife.toFixed(1)} s`;
+    },
+    lighting: s => (s < 0.05 ? 'Flat' : `${Math.round(s * 100)}%`)
+  };
+
+  function sanitize(raw) {
+    const out = Object.assign({}, DEFAULTS);
+    if (!raw || typeof raw !== 'object') return out;
+    for (const key of Object.keys(DEFAULTS)) {
+      const def = DEFAULTS[key];
+      const val = raw[key];
+      if (typeof def === 'number' && typeof val === 'number' && isFinite(val)) out[key] = Math.min(1, Math.max(0, val));
+      else if (typeof def === 'boolean' && typeof val === 'boolean') out[key] = val;
+      else if (typeof def === 'string' && typeof val === 'string') out[key] = val;
+    }
+    if (!FR.palettes.byId[out.palette]) out.palette = DEFAULTS.palette;
+    if (!['reflect', 'absorb'].includes(out.edges)) out.edges = DEFAULTS.edges;
+    if (out.quality !== 'auto' && !QUALITY[out.quality]) out.quality = DEFAULTS.quality;
+    return out;
+  }
+
+  function load() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      return sanitize(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      return sanitize(null);
+    }
+  }
+
+  function save(settings) {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ }
+  }
+
+  /* The auto-quality governor remembers what this device can sustain. */
+  const AUTO_KEY = 'fluid-ripple.auto-quality.v1';
+  function loadAutoLevel() {
+    try { const v = window.localStorage.getItem(AUTO_KEY); return QUALITY[v] ? v : null; } catch (e) { return null; }
+  }
+  function saveAutoLevel(level) {
+    try { window.localStorage.setItem(AUTO_KEY, level); } catch (e) { /* ignore */ }
+  }
+
+  FR.settings = { DEFAULTS, QUALITY, QUALITY_ORDER, map, labels, load, save, sanitize, loadAutoLevel, saveAutoLevel };
+})(window.FR = window.FR || {});
+
+/* ---- js/engine-common.js ---- */
+/*
+ * Fluid Ripple — numerics shared by the GPU and CPU engines.
+ *
+ * The surface obeys a damped, viscous wave equation on a height field h:
+ *
+ *     ∂²h/∂t² = c²∇²h + ν∇²(∂h/∂t) − k ∂h/∂t − λh
+ *
+ *   c  wave speed       – how fast rings expand
+ *   ν  viscosity        – damps short wavelengths (∝ ν·k²), so thick fluids
+ *                         turn sharp ripples into soft, slow swells
+ *   k  damping          – uniform decay of all motion
+ *   λ  leak             – a tiny pull back to the rest level so pushes do not
+ *                         leave a permanent dent in a closed basin
+ *
+ * It is integrated with symplectic (semi-implicit) Euler on a grid using a
+ * 9-point isotropic Laplacian, which keeps rings round instead of diamond-ish.
+ * Each frame is split into as many substeps as the stability limits need:
+ *
+ *     c·τ/Δx ≤ CFL           (wave term)
+ *     ν·τ/Δx² ≤ VISC_LIMIT   (explicit viscous term)
+ *
+ * so the simulation runs at the same physical speed at 30, 60 or 120 Hz.
+ */
+(function (FR) {
+  'use strict';
+
+  const CFL = 0.62;
+  const VISC_LIMIT = 0.15;
+  const MAX_STEPS = 28;
+
+  /**
+   * Plan the substeps for one frame.
+   * @param {number} dt   frame time in seconds
+   * @param {object} P    physical parameters (speed px/s, nu px²/s)
+   * @param {number} cell CSS px per grid cell
+   */
+  function planFrame(dt, P, cell, groups) {
+    const c = P.speed / cell;                 // cells / s
+    const nu = P.nu / (cell * cell);          // cells² / s
+    let steps = Math.ceil(Math.max(1, (c * dt) / CFL, (nu * dt) / VISC_LIMIT));
+    steps = Math.min(steps, MAX_STEPS);
+    // If the step cap is hit the simulation slows down slightly rather than blowing up.
+    const tau = Math.min(dt / steps, CFL / Math.max(c, 1e-6), VISC_LIMIT / Math.max(nu, 1e-6));
+    // Pending touch deposits drain with a time constant of about one deposit
+    // window (a frame, or a fraction of one when drags are split up).
+    const releaseTime = Math.max(0.006, (dt * 0.85) / (groups || 1));
+    const release = 1 - Math.exp(-tau / releaseTime);
+    return { steps, tau, c2: c * c, nu, simDt: tau * steps, release };
+  }
+
+  /**
+   * Damping is applied once per frame (operator splitting) rather than per
+   * substep. With half-float storage a per-substep factor like 0.9997 would be
+   * rounded away entirely, so decay is accumulated until it is large enough to
+   * survive the storage precision (quantum), then applied in one go.
+   */
+  class DecayAccumulator {
+    constructor(quantum) { this.quantum = quantum; this.v = 0; this.h = 0; }
+    /** Returns multiplicative factors {v, h} to apply this frame (1 = none). */
+    take(velocityRate, heightRate, simDt) {
+      this.v += velocityRate * simDt;
+      this.h += heightRate * simDt;
+      const out = { v: 1, h: 1 };
+      if (this.v >= this.quantum) { out.v = Math.exp(-this.v); this.v = 0; }
+      if (this.h >= this.quantum) { out.h = Math.exp(-this.h); this.h = 0; }
+      return out;
+    }
+    reset() { this.v = 0; this.h = 0; }
+  }
+
+  /**
+   * Drag segments are cut into `groups` consecutive pieces, each deposited just
+   * before its share of the frame's substeps. A fast swipe then lays its wake
+   * down continuously inside the frame instead of in one chunk per frame. The
+   * line-integral splat is additive, so the pieces sum exactly to the whole.
+   */
+  const SUBFRAME_GROUPS = 4;
+  function splitSplats(splats, groups) {
+    const parts = [];
+    for (let g = 0; g < groups; g++) parts.push([]);
+    if (!splats) return parts;
+    for (let i = 0; i < splats.length; i++) {
+      const s = splats[i];
+      if (s.type !== 1 || groups === 1) { parts[0].push(s); continue; }
+      const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+      for (let g = 0; g < groups; g++) {
+        const a = g / groups, b = (g + 1) / groups;
+        parts[g].push({ type: 1, x0: s.x0 + dx * a, y0: s.y0 + dy * a, x1: s.x0 + dx * b, y1: s.y0 + dy * b, amp: s.amp, sigma: s.sigma });
+      }
+    }
+    return parts;
+  }
+
+  /** Plans a frame and its deposit groups in one go (shared by both engines). */
+  function planWithSplats(dt, P, cell, splats) {
+    let hasSegment = false;
+    if (splats) for (let i = 0; i < splats.length; i++) if (splats[i].type === 1) { hasSegment = true; break; }
+    const first = planFrame(dt, P, cell, 1);
+    const groups = hasSegment ? Math.min(first.steps, SUBFRAME_GROUPS) : 1;
+    const plan = groups === 1 ? first : planFrame(dt, P, cell, groups);
+    plan.groups = groups;
+    plan.parts = splitSplats(splats, groups);
+    return plan;
+  }
+
+  /** Maps CSS-pixel splats (y down) into grid space (y up, top-aligned). */
+  function splatToGrid(s, cell, gridH, out, o) {
+    out[o] = s.x0 / cell;
+    out[o + 1] = gridH - s.y0 / cell;
+    out[o + 2] = s.x1 / cell;
+    out[o + 3] = gridH - s.y1 / cell;
+  }
+
+  // Abramowitz & Stegun 7.1.26 (|error| < 1.5e-7) — mirrors the GLSL version.
+  function erf(x) {
+    const sgn = x < 0 ? -1 : 1;
+    const ax = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * ax);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+    return sgn * y;
+  }
+
+  FR.engineCommon = { CFL, VISC_LIMIT, MAX_STEPS, SUBFRAME_GROUPS, planFrame, planWithSplats, splitSplats, DecayAccumulator, splatToGrid, erf };
+})(window.FR = window.FR || {});
+
+/* ---- js/engine-webgl.js ---- */
+/*
+ * Fluid Ripple — WebGL2 engine.
+ *
+ * Passes per frame:
+ *   1. splat   – deposit touches into the height field (0+ passes, 32 splats each)
+ *   2. sim     – N substeps of the wave equation, ping-ponging two float textures
+ *   3. field   – derive slope (Sobel) + curvature once at grid resolution
+ *   4. render  – full-screen shading with a smooth B-spline upsample of the field
+ *
+ * State texture: R = height, G = vertical velocity (per second),
+ *                B = pending touch deposit not yet released into the height.
+ * Field texture: R = height, G = ∂h/∂x, B = ∂h/∂y, A = ∇²h (all per cell).
+ */
+(function (FR) {
+  'use strict';
+
+  const { planWithSplats, DecayAccumulator, splatToGrid } = FR.engineCommon;
+  const MAX_SPLATS = 32;
+
+  const VERT = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+  const HEADER = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+`;
+
+  // ---------------------------------------------------------------- simulation
+  const SIM_FS = `
+uniform sampler2D uState;
+uniform ivec2 uSize;
+uniform float uDt;        // substep length (s)
+uniform float uC2;        // (c/Δx)²
+uniform float uNu;        // ν/Δx²
+uniform float uDampV;     // per-frame velocity decay factor (1 on most substeps)
+uniform float uDampH;     // per-frame height leak factor
+uniform float uAbsorb;    // sponge strength for this frame (0 = reflective walls)
+uniform float uBand;      // sponge width in cells
+uniform float uRelease;   // fraction of pending deposit released this substep
+out vec4 outColor;
+
+vec2 S(ivec2 p) { return texelFetch(uState, clamp(p, ivec2(0), uSize - 1), 0).rg; }
+
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 C  = texelFetch(uState, p, 0);
+  vec2 c  = C.rg;
+  vec2 n  = S(p + ivec2( 0,  1)), s  = S(p + ivec2( 0, -1));
+  vec2 e  = S(p + ivec2( 1,  0)), w  = S(p + ivec2(-1,  0));
+  vec2 ne = S(p + ivec2( 1,  1)), nw = S(p + ivec2(-1,  1));
+  vec2 se = S(p + ivec2( 1, -1)), sw = S(p + ivec2(-1, -1));
+  // 9-point isotropic Laplacian of (height, velocity). Clamped reads = reflective walls.
+  vec2 lap = (4.0 * (n + s + e + w) + (ne + nw + se + sw) - 20.0 * c) * (1.0 / 6.0);
+
+  float v = c.y + uDt * (uC2 * lap.x + uNu * lap.y);
+  // Touches are released into the surface gradually across the substeps, so the
+  // forcing is smooth in time instead of pulsing at the display frame rate.
+  float rel = C.b * uRelease;
+  float h = c.x + uDt * v + rel;
+
+  float dv = uDampV, dh = uDampH;
+  if (uAbsorb > 0.0) {
+    vec2 fp = vec2(p) + 0.5;
+    vec2 sz = vec2(uSize);
+    float d = min(min(fp.x, sz.x - fp.x), min(fp.y, sz.y - fp.y));
+    float t = clamp(1.0 - d / uBand, 0.0, 1.0);
+    float a = exp(-uAbsorb * t * t);
+    dv *= a; dh *= a;
+  }
+  outColor = vec4(h * dh, v * dv, (C.b - rel) * dh, 1.0);
+}`;
+
+  // ------------------------------------------------------------------- splats
+  // Point splats are Gaussians. Segment splats are the exact line integral of a
+  // Gaussian moved along the segment (erf profile), so a drag deposits the same
+  // amount per unit of path no matter how the motion is sampled: no beading on
+  // fast strokes, no build-up on slow ones.
+  const SPLAT_FS = `
+#define MAX_SPLATS ${MAX_SPLATS}
+uniform sampler2D uState;
+uniform int uCount;
+uniform vec4 uSeg[MAX_SPLATS];   // a.xy, b.xy in cells
+uniform vec4 uPar[MAX_SPLATS];   // amplitude, sigma (cells), type (0 point / 1 segment), -
+out vec4 outColor;
+
+float erfApprox(float x) {
+  float ax = abs(x);
+  float t = 1.0 / (1.0 + 0.3275911 * ax);
+  float y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * exp(-ax * ax);
+  return sign(x) * y;
+}
+
+void main() {
+  ivec2 ip = ivec2(gl_FragCoord.xy);
+  vec4 st = texelFetch(uState, ip, 0);
+  vec2 p = vec2(ip) + 0.5;
+  float dh = 0.0;
+  for (int i = 0; i < MAX_SPLATS; i++) {
+    if (i >= uCount) break;
+    vec4 seg = uSeg[i];
+    vec4 par = uPar[i];
+    float sig = par.y;
+    float reach = 4.0 * sig;
+    if (par.z < 0.5) {
+      vec2 d = p - seg.xy;
+      float r2 = dot(d, d);
+      if (r2 > reach * reach) continue;
+      dh += par.x * exp(-r2 / (2.0 * sig * sig));
+    } else {
+      vec2 ab = seg.zw - seg.xy;
+      float len = length(ab);
+      if (len < 1e-4) continue;
+      vec2 u = ab / len;
+      vec2 ap = p - seg.xy;
+      float t = dot(ap, u);
+      if (t < -reach || t > len + reach) continue;
+      float d2 = max(dot(ap, ap) - t * t, 0.0);
+      if (d2 > reach * reach) continue;
+      float k = 0.70710678 / sig;
+      float along = 0.5 * (erfApprox((len - t) * k) + erfApprox(t * k));
+      dh += par.x * exp(-d2 / (2.0 * sig * sig)) * along;
+    }
+  }
+  outColor = vec4(st.xy, st.z + dh, st.w);   // into the pending channel
+}`;
+
+  // -------------------------------------------------------------------- field
+  const FIELD_FS = `
+uniform sampler2D uState;
+uniform ivec2 uSize;
+out vec4 outColor;
+float H(ivec2 p) { return texelFetch(uState, clamp(p, ivec2(0), uSize - 1), 0).r; }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float c  = H(p);
+  float n  = H(p + ivec2( 0,  1)), s  = H(p + ivec2( 0, -1));
+  float e  = H(p + ivec2( 1,  0)), w  = H(p + ivec2(-1,  0));
+  float ne = H(p + ivec2( 1,  1)), nw = H(p + ivec2(-1,  1));
+  float se = H(p + ivec2( 1, -1)), sw = H(p + ivec2(-1, -1));
+  // Sobel gradient: smoother, more rotation-invariant normals than central differences.
+  float gx = ((ne + 2.0 * e + se) - (nw + 2.0 * w + sw)) * 0.125;
+  float gy = ((ne + 2.0 * n + nw) - (se + 2.0 * s + sw)) * 0.125;
+  float lap = (4.0 * (n + s + e + w) + (ne + nw + se + sw) - 20.0 * c) * (1.0 / 6.0);
+  outColor = vec4(c, gx, gy, lap);
+}`;
+
+  // ------------------------------------------------------------------- render
+  const RENDER_FS = `
+uniform sampler2D uField;
+uniform sampler2D uPalette;
+uniform vec2 uFieldSize;
+uniform vec2 uMap;        // canvas uv → field uv scale (grid is top-aligned)
+uniform float uCell;      // CSS px per cell
+uniform vec2 uCanvas;
+uniform float uBicubic;
+uniform float uMode;      // 0 signed, 1 energy
+uniform float uGain;
+uniform float uSlopeGain;
+uniform float uNormal;
+uniform float uLight;
+uniform float uDiffuse;
+uniform float uSpec;
+uniform float uShine;
+uniform float uCaustic;
+uniform float uFresnel;
+uniform float uVignette;
+uniform vec3 uSpecColor;
+uniform vec3 uAccent;
+uniform vec3 uSky;
+uniform float uSeed;
+in vec2 vUv;
+out vec4 outColor;
+
+vec4 fetchField(vec2 uv) {
+#ifdef MANUAL_FILTER
+  vec2 st = uv * uFieldSize - 0.5;
+  vec2 i = floor(st);
+  vec2 f = st - i;
+  ivec2 p = ivec2(i);
+  ivec2 mx = ivec2(uFieldSize) - 1;
+  vec4 a = texelFetch(uField, clamp(p, ivec2(0), mx), 0);
+  vec4 b = texelFetch(uField, clamp(p + ivec2(1, 0), ivec2(0), mx), 0);
+  vec4 c = texelFetch(uField, clamp(p + ivec2(0, 1), ivec2(0), mx), 0);
+  vec4 d = texelFetch(uField, clamp(p + ivec2(1, 1), ivec2(0), mx), 0);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+#else
+  return texture(uField, uv);
+#endif
+}
+
+// Cubic B-spline upsampling from four bilinear taps: C2-continuous normals,
+// so highlights glide instead of showing the grid.
+vec4 fetchBicubic(vec2 uv) {
+  vec2 st = uv * uFieldSize - 0.5;
+  vec2 i = floor(st);
+  vec2 f = st - i;
+  vec2 f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1.0 / 6.0) * (-f3 + 3.0 * f2 - 3.0 * f + 1.0);
+  vec2 w1 = (1.0 / 6.0) * (3.0 * f3 - 6.0 * f2 + 4.0);
+  vec2 w2 = (1.0 / 6.0) * (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0);
+  vec2 w3 = (1.0 / 6.0) * f3;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (i - 0.5 + w1 / g0) / uFieldSize;
+  vec2 h1 = (i + 1.5 + w3 / g1) / uFieldSize;
+  vec4 t00 = fetchField(vec2(h0.x, h0.y));
+  vec4 t10 = fetchField(vec2(h1.x, h0.y));
+  vec4 t01 = fetchField(vec2(h0.x, h1.y));
+  vec4 t11 = fetchField(vec2(h1.x, h1.y));
+  return g0.y * (g0.x * t00 + g1.x * t10) + g1.y * (g0.x * t01 + g1.x * t11);
+}
+
+void main() {
+  vec2 uv = vec2(vUv.x * uMap.x, 1.0 - (1.0 - vUv.y) * uMap.y);
+  vec4 F = uBicubic > 0.5 ? fetchBicubic(uv) : fetchField(uv);
+  float h = F.x;
+  vec2 g = F.yz / uCell;                 // slope per CSS px
+  float lap = F.w / (uCell * uCell);     // curvature per CSS px²
+
+  float t;
+  if (uMode < 0.5) {
+    t = 0.5 + 0.5 * tanh(h * uGain);
+  } else {
+    float e = length(g) * uSlopeGain + abs(h) * uGain;
+    t = 1.0 - exp(-e * e * 0.6 - e * 0.4);
+  }
+  vec3 base = texture(uPalette, vec2(t * (255.0 / 256.0) + (0.5 / 256.0), 0.5)).rgb;
+
+  vec3 N = normalize(vec3(-g * uNormal, 1.0));
+  vec3 L = vec3(-0.4364, 0.6110, 0.6604);       // normalized light direction
+  vec3 Hv = vec3(-0.2296, 0.3214, 0.9187);      // normalize(L + view)
+  float diff = dot(N, L) - L.z;                 // relative to the calm surface
+  float sp = max(pow(max(dot(N, Hv), 0.0), uShine) - pow(Hv.z, uShine), 0.0);
+  float rim = clamp((1.0 - N.z) * 4.0, 0.0, 1.0);
+  float caustic = max(-lap, 0.0) * uCaustic;
+
+  vec3 col = base * clamp(1.0 + diff * uDiffuse * uLight, 0.38, 2.0);
+  col += uAccent * caustic * uLight;
+  col = mix(col, uSky, rim * uFresnel * uLight);
+  col += uSpecColor * sp * uSpec * uLight;
+
+  vec2 q = (vUv - 0.5) * 2.0;
+  col *= 1.0 - uVignette * dot(q, q) * 0.5;
+
+  // Interleaved-gradient-noise dither: removes banding in dark gradients.
+  vec2 fc = gl_FragCoord.xy + uSeed;
+  float noise = fract(52.9829189 * fract(dot(fc, vec2(0.06711056, 0.00583715))));
+  col += (noise - 0.5) / 255.0;
+
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+  // --------------------------------------------------------------------- copy
+  // Resamples the old state into a resized grid, keeping the top-left anchored
+  // so a rotation or a browser-bar change does not lose the waves.
+  const COPY_FS = `
+uniform sampler2D uSrc;
+uniform ivec2 uSrcSize;
+uniform float uScale;   // new cell / old cell
+uniform float uNewH;
+uniform float uOldH;
+out vec4 outColor;
+void main() {
+  vec2 g = gl_FragCoord.xy;
+  vec2 q = vec2(g.x * uScale, uOldH - (uNewH - g.y) * uScale);
+  if (q.x < 0.0 || q.y < 0.0 || q.x >= float(uSrcSize.x) || q.y >= float(uSrcSize.y)) {
+    outColor = vec4(0.0);
+    return;
+  }
+  outColor = texelFetch(uSrc, ivec2(q), 0);
+}`;
+
+  const CONTEXT_ATTRS = {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'high-performance'
+  };
+
+  class WebGLEngine {
+    constructor(canvas, hooks) {
+      this.canvas = canvas;
+      this.hooks = hooks || {};
+      this.kind = 'webgl2';
+      this.lost = false;
+      this.cell = 2;
+      this.gridW = 0;
+      this.gridH = 0;
+      this.cssW = 0;
+      this.cssH = 0;
+      this.cur = 0;
+      this.state = null;
+      this.field = null;
+      this._lut = null;
+      this._segBuf = new Float32Array(MAX_SPLATS * 4);
+      this._parBuf = new Float32Array(MAX_SPLATS * 4);
+      this._seed = 0;
+      this._dirty = true;
+
+      this._onLost = (e) => {
+        e.preventDefault();
+        this.lost = true;
+        if (this.hooks.onLost) this.hooks.onLost();
+      };
+      this._onRestored = () => {
+        try {
+          this._initGL();
+          this.state = null;
+          this.field = null;
+          if (this.cssW) this.resize(this.cssW, this.cssH, this._renderScale || 1, this.cell);
+          if (this._lut) this.setPalette(this._lut);
+          this.lost = false;
+          if (this.hooks.onRestored) this.hooks.onRestored();
+        } catch (err) {
+          console.error('[fluid-ripple] context restore failed', err);
+        }
+      };
+      canvas.addEventListener('webglcontextlost', this._onLost, false);
+      canvas.addEventListener('webglcontextrestored', this._onRestored, false);
+      this._initGL();
+    }
+
+    // ------------------------------------------------------------- set-up
+    _initGL() {
+      const gl = this.canvas.getContext('webgl2', CONTEXT_ATTRS);
+      if (!gl) throw new Error('WebGL2 is not available');
+      this.gl = gl;
+
+      const hasCBF = !!gl.getExtension('EXT_color_buffer_float');
+      const hasCBHF = !!gl.getExtension('EXT_color_buffer_half_float');
+      const floatLinear = !!gl.getExtension('OES_texture_float_linear');
+
+      const F32 = { internal: gl.RGBA32F, type: gl.FLOAT, name: 'RGBA32F', bits: 32 };
+      const F16 = { internal: gl.RGBA16F, type: gl.HALF_FLOAT, name: 'RGBA16F', bits: 16 };
+      const candidates = [];
+      if (hasCBF && this.hooks.format !== '16f') candidates.push(F32);
+      if (hasCBF || hasCBHF) candidates.push(F16);
+      this.stateFmt = candidates.find(f => this._isRenderable(f)) || null;
+      if (!this.stateFmt) throw new Error('No renderable floating-point texture format');
+
+      // Field texture wants hardware filtering: RGBA16F is filterable in core WebGL2.
+      if ((hasCBF || hasCBHF) && this._isRenderable(F16)) {
+        this.fieldFmt = F16;
+        this.manualFilter = false;
+      } else {
+        this.fieldFmt = this.stateFmt;
+        this.manualFilter = !(this.stateFmt.bits === 16 || floatLinear);
+      }
+
+      // Half floats cannot represent tiny per-frame decay factors; batch them.
+      this.decay = new DecayAccumulator(this.stateFmt.bits === 16 ? 0.004 : 0);
+
+      this.progs = {
+        sim: this._program(SIM_FS),
+        splat: this._program(SPLAT_FS),
+        field: this._program(FIELD_FS),
+        render: this._program(RENDER_FS, this.manualFilter ? '#define MANUAL_FILTER\n' : ''),
+        copy: this._program(COPY_FS)
+      };
+
+      this.vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      this.vao = gl.createVertexArray();
+      gl.bindVertexArray(this.vao);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      this.paletteTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.paletteTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([10, 100, 120, 255]));
+
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.DITHER);
+    }
+
+    _isRenderable(fmt) {
+      const gl = this.gl;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, fmt.internal, 4, 4, 0, gl.RGBA, fmt.type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+      return ok;
+    }
+
+    _program(fsBody, defines) {
+      const gl = this.gl;
+      const compile = (type, src) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+          const log = gl.getShaderInfoLog(sh);
+          gl.deleteShader(sh);
+          throw new Error('Shader compile failed: ' + log);
+        }
+        return sh;
+      };
+      const vs = compile(gl.VERTEX_SHADER, VERT);
+      const fs = compile(gl.FRAGMENT_SHADER, HEADER + (defines || '') + fsBody);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.bindAttribLocation(prog, 0, 'aPos');
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error('Program link failed: ' + gl.getProgramInfoLog(prog));
+      }
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      const u = {};
+      const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) || 0;
+      for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(prog, i);
+        const name = info.name.replace(/\[0\]$/, '');
+        u[name] = gl.getUniformLocation(prog, info.name);
+      }
+      return { prog, u };
+    }
+
+    _target(w, h, fmt, filter) {
+      const gl = this.gl;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, fmt.internal, w, h, 0, gl.RGBA, fmt.type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return { tex, fbo, w, h };
+    }
+
+    _free(t) {
+      if (!t) return;
+      this.gl.deleteFramebuffer(t.fbo);
+      this.gl.deleteTexture(t.tex);
+    }
+
+    // ------------------------------------------------------------- public API
+    get info() {
+      return {
+        backend: 'WebGL2',
+        format: this.stateFmt ? this.stateFmt.name : '?',
+        grid: `${this.gridW}×${this.gridH}`,
+        cells: this.gridW * this.gridH,
+        cell: this.cell
+      };
+    }
+
+    resize(cssW, cssH, renderScale, cell) {
+      if (this.lost) return;
+      const gl = this.gl;
+      this._renderScale = renderScale;
+      const cw = Math.max(1, Math.round(cssW * renderScale));
+      const ch = Math.max(1, Math.round(cssH * renderScale));
+      if (this.canvas.width !== cw) this.canvas.width = cw;
+      if (this.canvas.height !== ch) this.canvas.height = ch;
+
+      const gw = Math.max(8, Math.ceil(cssW / cell));
+      const gh = Math.max(8, Math.ceil(cssH / cell));
+      const same = this.state && gw === this.gridW && gh === this.gridH && cell === this.cell;
+      this.cssW = cssW;
+      this.cssH = cssH;
+      this._dirty = true;
+      if (same) return;
+
+      const next = [
+        this._target(gw, gh, this.stateFmt, gl.NEAREST),
+        this._target(gw, gh, this.stateFmt, gl.NEAREST)
+      ];
+      if (this.state) {
+        const old = this.state[this.cur];
+        const P = this.progs.copy;
+        gl.useProgram(P.prog);
+        gl.bindVertexArray(this.vao);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, old.tex);
+        gl.uniform1i(P.u.uSrc, 0);
+        gl.uniform2i(P.u.uSrcSize, old.w, old.h);
+        gl.uniform1f(P.u.uScale, cell / this.cell);
+        gl.uniform1f(P.u.uNewH, gh);
+        gl.uniform1f(P.u.uOldH, old.h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, next[0].fbo);
+        gl.viewport(0, 0, gw, gh);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        this.state.forEach(t => this._free(t));
+      }
+      this._free(this.field);
+      this.state = next;
+      this.cur = 0;
+      this.field = this._target(gw, gh, this.fieldFmt, this.manualFilter ? gl.NEAREST : gl.LINEAR);
+      this.gridW = gw;
+      this.gridH = gh;
+      this.cell = cell;
+    }
+
+    setPalette(lut) {
+      this._lut = lut;
+      if (this.lost) return;
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.paletteTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, lut.length / 4, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
+      this._dirty = true;
+    }
+
+    clear() {
+      if (this.lost || !this.state) return;
+      const gl = this.gl;
+      for (const t of this.state) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+        gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.decay.reset();
+      this._dirty = true;
+    }
+
+    /**
+     * Advance the simulation by dt seconds.
+     * @param {number} dt
+     * @param {Array} splats  [{type, x0, y0, x1, y1, amp, sigma}] in CSS px
+     * @param {object} P      {speed, nu, decay, leak, calm, absorb, band}
+     */
+    step(dt, splats, P) {
+      if (this.lost || !this.state) return null;
+      const gl = this.gl;
+      gl.bindVertexArray(this.vao);
+      gl.viewport(0, 0, this.gridW, this.gridH);
+      gl.activeTexture(gl.TEXTURE0);
+
+      const plan = planWithSplats(dt, P, this.cell, splats);
+      const decay = this.decay.take(P.decay + P.calm, P.leak + P.calm, plan.simDt);
+      const absorb = P.absorb ? P.absorbRate * plan.simDt : 0;
+
+      // Wave-equation uniforms persist on the program across the splat passes.
+      const M = this.progs.sim;
+      gl.useProgram(M.prog);
+      gl.uniform1i(M.u.uState, 0);
+      gl.uniform2i(M.u.uSize, this.gridW, this.gridH);
+      gl.uniform1f(M.u.uDt, plan.tau);
+      gl.uniform1f(M.u.uC2, plan.c2);
+      gl.uniform1f(M.u.uNu, plan.nu);
+      gl.uniform1f(M.u.uBand, Math.max(2, P.band / this.cell));
+      gl.uniform1f(M.u.uRelease, plan.release);
+
+      for (let g = 0; g < plan.groups; g++) {
+        // 1. deposit this group's share of the touches
+        const part = plan.parts[g];
+        if (part.length) {
+          this._splats(part);
+          gl.useProgram(M.prog);
+        }
+        // 2. its share of the substeps
+        const from = Math.floor((g * plan.steps) / plan.groups);
+        const to = Math.floor(((g + 1) * plan.steps) / plan.groups);
+        for (let i = from; i < to; i++) {
+          const last = i === plan.steps - 1;
+          gl.uniform1f(M.u.uDampV, last ? decay.v : 1);
+          gl.uniform1f(M.u.uDampH, last ? decay.h : 1);
+          gl.uniform1f(M.u.uAbsorb, last ? absorb : 0);
+          this._pass();
+        }
+      }
+      this._dirty = true;
+      return plan;
+    }
+
+    _splats(list) {
+      const gl = this.gl;
+      const S = this.progs.splat;
+      gl.useProgram(S.prog);
+      gl.uniform1i(S.u.uState, 0);
+      for (let start = 0; start < list.length; start += MAX_SPLATS) {
+        const n = Math.min(MAX_SPLATS, list.length - start);
+        for (let i = 0; i < n; i++) {
+          const s = list[start + i];
+          splatToGrid(s, this.cell, this.gridH, this._segBuf, i * 4);
+          this._parBuf[i * 4] = s.amp;
+          this._parBuf[i * 4 + 1] = Math.max(0.6, s.sigma / this.cell);
+          this._parBuf[i * 4 + 2] = s.type;
+          this._parBuf[i * 4 + 3] = 0;
+        }
+        gl.uniform1i(S.u.uCount, n);
+        gl.uniform4fv(S.u.uSeg, this._segBuf);
+        gl.uniform4fv(S.u.uPar, this._parBuf);
+        this._pass();
+      }
+    }
+
+    _pass() {
+      const gl = this.gl;
+      const src = this.state[this.cur];
+      const dst = this.state[1 - this.cur];
+      gl.bindTexture(gl.TEXTURE_2D, src.tex);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.cur = 1 - this.cur;
+    }
+
+    render(look) {
+      if (this.lost || !this.state) return;
+      const gl = this.gl;
+      gl.bindVertexArray(this.vao);
+
+      // 3. field (slopes + curvature) at grid resolution
+      if (this._dirty) {
+        const Fp = this.progs.field;
+        gl.useProgram(Fp.prog);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.state[this.cur].tex);
+        gl.uniform1i(Fp.u.uState, 0);
+        gl.uniform2i(Fp.u.uSize, this.gridW, this.gridH);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.field.fbo);
+        gl.viewport(0, 0, this.gridW, this.gridH);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        this._dirty = false;
+      }
+
+      // 4. shade to screen
+      const R = this.progs.render;
+      const u = R.u;
+      gl.useProgram(R.prog);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.field.tex);
+      gl.uniform1i(u.uField, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.paletteTex);
+      gl.uniform1i(u.uPalette, 1);
+      gl.activeTexture(gl.TEXTURE0);
+
+      gl.uniform2f(u.uFieldSize, this.gridW, this.gridH);
+      gl.uniform2f(u.uMap, this.cssW / (this.cell * this.gridW), this.cssH / (this.cell * this.gridH));
+      gl.uniform1f(u.uCell, this.cell);
+      gl.uniform2f(u.uCanvas, this.canvas.width, this.canvas.height);
+      gl.uniform1f(u.uBicubic, look.bicubic ? 1 : 0);
+      gl.uniform1f(u.uMode, look.mode);
+      gl.uniform1f(u.uGain, look.gain);
+      gl.uniform1f(u.uSlopeGain, look.slopeGain);
+      gl.uniform1f(u.uNormal, look.normal);
+      gl.uniform1f(u.uLight, look.light);
+      gl.uniform1f(u.uDiffuse, look.diffuse);
+      gl.uniform1f(u.uSpec, look.spec);
+      gl.uniform1f(u.uShine, look.shine);
+      gl.uniform1f(u.uCaustic, look.caustic);
+      gl.uniform1f(u.uFresnel, look.fresnel);
+      gl.uniform1f(u.uVignette, look.vignette);
+      gl.uniform3fv(u.uSpecColor, look.specColor);
+      gl.uniform3fv(u.uAccent, look.accent);
+      gl.uniform3fv(u.uSky, look.sky);
+      this._seed = (this._seed + 7.31) % 1024;
+      gl.uniform1f(u.uSeed, this._seed);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    /** Debug/test helper: reads the state back and summarizes it. */
+    readStats() {
+      if (this.lost || !this.state) return null;
+      const gl = this.gl;
+      const t = this.state[this.cur];
+      const buf = new Float32Array(t.w * t.h * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+      try {
+        gl.readPixels(0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, buf);
+      } catch (e) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return null;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      let maxH = 0, maxV = 0, sum = 0, bad = 0;
+      for (let i = 0; i < buf.length; i += 4) {
+        const h = buf[i], v = buf[i + 1];
+        if (!isFinite(h) || !isFinite(v)) { bad++; continue; }
+        maxH = Math.max(maxH, Math.abs(h));
+        maxV = Math.max(maxV, Math.abs(v));
+        sum += h;
+      }
+      return { maxH, maxV, meanH: sum / (t.w * t.h), nonFinite: bad };
+    }
+
+    destroy() {
+      this.canvas.removeEventListener('webglcontextlost', this._onLost);
+      this.canvas.removeEventListener('webglcontextrestored', this._onRestored);
+      const ext = this.gl && this.gl.getExtension('WEBGL_lose_context');
+      if (ext) ext.loseContext();
+    }
+  }
+
+  FR.WebGLEngine = WebGLEngine;
+})(window.FR = window.FR || {});
+
+/* ---- js/engine-cpu.js ---- */
+/*
+ * Fluid Ripple — CPU fallback engine.
+ *
+ * Same physics and shading model as the WebGL2 engine, computed in typed arrays
+ * at a coarser grid and drawn through a 2D canvas (the browser's bilinear
+ * upscale smooths the cells). Used when WebGL2 or float render targets are not
+ * available, or when forced with ?engine=cpu.
+ */
+(function (FR) {
+  'use strict';
+
+  const { planWithSplats, DecayAccumulator, splatToGrid, erf } = FR.engineCommon;
+  const MAX_CELLS = 46000;
+  const L = [-0.4364, 0.6110, 0.6604];
+  const HV = [-0.2296, 0.3214, 0.9187];
+
+  class CpuEngine {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.kind = 'cpu';
+      this.lost = false;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) throw new Error('Canvas 2D is not available');
+      this.ctx = ctx;
+      this.off = document.createElement('canvas');
+      this.offCtx = this.off.getContext('2d');
+      this.decay = new DecayAccumulator(0);
+      this.lut = new Uint8Array(256 * 4);
+      this.gw = 0;
+      this.gh = 0;
+      this.cell = 4;
+      this._seg = new Float32Array(4);
+      this._spongeBand = -1;
+    }
+
+    get info() {
+      return { backend: 'CPU', format: 'Float32', grid: `${this.gw}×${this.gh}`, cells: this.gw * this.gh, cell: +this.cell.toFixed(2) };
+    }
+
+    resize(cssW, cssH, renderScale, cell) {
+      cell = Math.max(cell, 3, Math.sqrt((cssW * cssH) / MAX_CELLS));
+      this.renderScale = Math.min(renderScale, 1.5);
+      const cw = Math.max(1, Math.round(cssW * this.renderScale));
+      const ch = Math.max(1, Math.round(cssH * this.renderScale));
+      if (this.canvas.width !== cw) this.canvas.width = cw;
+      if (this.canvas.height !== ch) this.canvas.height = ch;
+      this.cssW = cssW;
+      this.cssH = cssH;
+
+      const gw = Math.max(8, Math.ceil(cssW / cell));
+      const gh = Math.max(8, Math.ceil(cssH / cell));
+      if (this.h && gw === this.gw && gh === this.gh && cell === this.cell) return;
+
+      const SW = gw + 2, SH = gh + 2;
+      const h = new Float32Array(SW * SH);
+      const v = new Float32Array(SW * SH);
+      const pend = new Float32Array(SW * SH);
+      if (this.h) {
+        // Resample, keeping the top-left corner anchored (matches the GPU engine).
+        const s = cell / this.cell, oSW = this.SW, oh = this.gh, ow = this.gw;
+        for (let j = 0; j < gh; j++) {
+          const qy = Math.floor(oh - (gh - (j + 0.5)) * s);
+          if (qy < 0 || qy >= oh) continue;
+          for (let i = 0; i < gw; i++) {
+            const qx = Math.floor((i + 0.5) * s);
+            if (qx >= ow) continue;
+            const src = (qy + 1) * oSW + qx + 1, dst = (j + 1) * SW + i + 1;
+            h[dst] = this.h[src];
+            v[dst] = this.v[src];
+            pend[dst] = this.pend[src];
+          }
+        }
+      }
+      this.h = h;
+      this.v = v;
+      this.pend = pend;
+      this.vn = new Float32Array(SW * SH);
+      this.SW = SW;
+      this.gw = gw;
+      this.gh = gh;
+      this.cell = cell;
+      this.off.width = gw;
+      this.off.height = gh;
+      this.image = this.offCtx.createImageData(gw, gh);
+      this._spongeBand = -1;
+    }
+
+    setPalette(lut) { this.lut = lut; }
+
+    clear() {
+      if (!this.h) return;
+      this.h.fill(0);
+      this.v.fill(0);
+      this.pend.fill(0);
+      this.decay.reset();
+    }
+
+    _ghost(a) {
+      const SW = this.SW, gw = this.gw, gh = this.gh;
+      for (let y = 1; y <= gh; y++) {
+        const r = y * SW;
+        a[r] = a[r + 1];
+        a[r + gw + 1] = a[r + gw];
+      }
+      const top = (gh + 1) * SW, last = gh * SW;
+      for (let x = 0; x < SW; x++) {
+        a[x] = a[SW + x];
+        a[top + x] = a[last + x];
+      }
+    }
+
+    _splat(s) {
+      const cell = this.cell, gw = this.gw, gh = this.gh, SW = this.SW, h = this.pend;
+      const g = this._seg;
+      splatToGrid(s, cell, gh, g, 0);
+      const sig = Math.max(0.6, s.sigma / cell);
+      const reach = 4 * sig;
+      const inv2s2 = 1 / (2 * sig * sig);
+      const x0 = Math.max(0, Math.floor(Math.min(g[0], g[2]) - reach));
+      const x1 = Math.min(gw - 1, Math.ceil(Math.max(g[0], g[2]) + reach));
+      const y0 = Math.max(0, Math.floor(Math.min(g[1], g[3]) - reach));
+      const y1 = Math.min(gh - 1, Math.ceil(Math.max(g[1], g[3]) + reach));
+      const ax = g[0], ay = g[1];
+      const dx = g[2] - ax, dy = g[3] - ay;
+      const len = Math.hypot(dx, dy);
+      const segment = s.type === 1;
+      if (segment && len < 1e-4) return;
+      const ux = segment ? dx / len : 0, uy = segment ? dy / len : 0;
+      const k = Math.SQRT1_2 / sig;
+      for (let j = y0; j <= y1; j++) {
+        const py = j + 0.5;
+        const row = (j + 1) * SW + 1;
+        for (let i = x0; i <= x1; i++) {
+          const px = i + 0.5;
+          const qx = px - ax, qy = py - ay;
+          if (!segment) {
+            const r2 = qx * qx + qy * qy;
+            if (r2 > reach * reach) continue;
+            h[row + i] += s.amp * Math.exp(-r2 * inv2s2);
+          } else {
+            const t = qx * ux + qy * uy;
+            if (t < -reach || t > len + reach) continue;
+            const d2 = Math.max(qx * qx + qy * qy - t * t, 0);
+            if (d2 > reach * reach) continue;
+            const along = 0.5 * (erf((len - t) * k) + erf(t * k));
+            h[row + i] += s.amp * Math.exp(-d2 * inv2s2) * along;
+          }
+        }
+      }
+    }
+
+    _sponge(bandCells) {
+      if (this._spongeBand === bandCells && this.spongeT) return this.spongeT;
+      const gw = this.gw, gh = this.gh;
+      const out = new Float32Array(gw * gh);
+      for (let j = 0; j < gh; j++) {
+        for (let i = 0; i < gw; i++) {
+          const d = Math.min(i + 0.5, gw - i - 0.5, j + 0.5, gh - j - 0.5);
+          const t = Math.max(0, Math.min(1, 1 - d / bandCells));
+          out[j * gw + i] = t * t;
+        }
+      }
+      this._spongeBand = bandCells;
+      this.spongeT = out;
+      return out;
+    }
+
+    step(dt, splats, P) {
+      if (!this.h) return null;
+      const plan = planWithSplats(dt, P, this.cell, splats);
+      const decay = this.decay.take(P.decay + P.calm, P.leak + P.calm, plan.simDt);
+      const SW = this.SW, gw = this.gw, gh = this.gh;
+      const tau = plan.tau, c2 = plan.c2, nu = plan.nu;
+      const useVisc = nu * tau > 1e-5;
+      this._group = 0;
+      const sixth = 1 / 6;
+      let h = this.h, v = this.v, vn = this.vn;
+
+      for (let s = 0; s < plan.steps; s++) {
+        // Deposit each group's share of the touches before its substeps.
+        if (s === Math.floor((this._group * plan.steps) / plan.groups) && this._group < plan.groups) {
+          const part = plan.parts[this._group++];
+          for (let k = 0; k < part.length; k++) this._splat(part[k]);
+        }
+        this._ghost(h);
+        if (useVisc) this._ghost(v);
+        for (let y = 1; y <= gh; y++) {
+          let i = y * SW + 1;
+          const end = i + gw;
+          for (; i < end; i++) {
+            const lh = (4 * (h[i - 1] + h[i + 1] + h[i - SW] + h[i + SW]) +
+              (h[i - SW - 1] + h[i - SW + 1] + h[i + SW - 1] + h[i + SW + 1]) - 20 * h[i]) * sixth;
+            let acc = c2 * lh;
+            if (useVisc) {
+              const lv = (4 * (v[i - 1] + v[i + 1] + v[i - SW] + v[i + SW]) +
+                (v[i - SW - 1] + v[i - SW + 1] + v[i + SW - 1] + v[i + SW + 1]) - 20 * v[i]) * sixth;
+              acc += nu * lv;
+            }
+            vn[i] = v[i] + tau * acc;
+          }
+        }
+        const t = v; v = vn; vn = t;
+        const pend = this.pend, rf = plan.release;
+        for (let y = 1; y <= gh; y++) {
+          let i = y * SW + 1;
+          const end = i + gw;
+          for (; i < end; i++) {
+            const rel = pend[i] * rf;
+            pend[i] -= rel;
+            h[i] += tau * v[i] + rel;
+          }
+        }
+      }
+
+      // Per-frame decay (+ optional absorbing sponge at the edges).
+      const absorb = P.absorb ? P.absorbRate * plan.simDt : 0;
+      if (decay.v !== 1 || decay.h !== 1 || absorb > 0) {
+        const sponge = absorb > 0 ? this._sponge(Math.max(2, P.band / this.cell)) : null;
+        for (let y = 1; y <= gh; y++) {
+          const row = y * SW + 1, srow = (y - 1) * gw;
+          for (let x = 0; x < gw; x++) {
+            let fv = decay.v, fh = decay.h;
+            if (sponge) {
+              const st = sponge[srow + x];
+              if (st > 0) { const a = Math.exp(-absorb * st); fv *= a; fh *= a; }
+            }
+            v[row + x] *= fv;
+            h[row + x] *= fh;
+          }
+        }
+      }
+      this.h = h;
+      this.v = v;
+      this.vn = vn;
+      return plan;
+    }
+
+    render(look) {
+      if (!this.h) return;
+      const h = this.h, SW = this.SW, gw = this.gw, gh = this.gh, cell = this.cell;
+      this._ghost(h);
+      const data = this.image.data;
+      const lut = this.lut;
+      const inv = 1 / cell, inv2 = inv * inv;
+      const light = look.light;
+      const sc = look.specColor, ac = look.accent, sky = look.sky;
+      const specFlat = Math.pow(HV[2], look.shine);
+      const signed = look.mode < 0.5;
+      const ny0 = 1 / Math.max(1, gh - 1), nx0 = 1 / Math.max(1, gw - 1);
+
+      for (let j = 0; j < gh; j++) {
+        const y = j + 1;
+        const imgRow = (gh - 1 - j) * gw;
+        const qy = (j * ny0 - 0.5) * 2;
+        for (let x = 1; x <= gw; x++) {
+          const i = y * SW + x;
+          const c = h[i];
+          const n = h[i + SW], s = h[i - SW], e = h[i + 1], w = h[i - 1];
+          const ne = h[i + SW + 1], nw = h[i + SW - 1], se = h[i - SW + 1], sw = h[i - SW - 1];
+          const gx = ((ne + 2 * e + se) - (nw + 2 * w + sw)) * 0.125 * inv;
+          const gy = ((ne + 2 * n + nw) - (se + 2 * s + sw)) * 0.125 * inv;
+          const lap = (4 * (n + s + e + w) + (ne + nw + se + sw) - 20 * c) * (inv2 / 6);
+
+          let t;
+          if (signed) t = 0.5 + 0.5 * Math.tanh(c * look.gain);
+          else {
+            const en = Math.hypot(gx, gy) * look.slopeGain + Math.abs(c) * look.gain;
+            t = 1 - Math.exp(-en * en * 0.6 - en * 0.4);
+          }
+          const li = Math.min(255, Math.max(0, (t * 255 + 0.5) | 0)) * 4;
+          let r = lut[li] / 255, g = lut[li + 1] / 255, b = lut[li + 2] / 255;
+
+          const tx = -gx * look.normal, ty = -gy * look.normal;
+          const nz = 1 / Math.sqrt(1 + tx * tx + ty * ty);
+          const nx = tx * nz, ny = ty * nz;
+          const diff = nx * L[0] + ny * L[1] + nz * L[2] - L[2];
+          const ndh = Math.max(nx * HV[0] + ny * HV[1] + nz * HV[2], 0);
+          const sp = Math.max(Math.pow(ndh, look.shine) - specFlat, 0) * look.spec * light;
+          const rim = Math.min(1, (1 - nz) * 4) * look.fresnel * light;
+          const ca = Math.max(-lap, 0) * look.caustic * light;
+          const shade = Math.min(2, Math.max(0.38, 1 + diff * look.diffuse * light));
+
+          r = r * shade + ac[0] * ca; g = g * shade + ac[1] * ca; b = b * shade + ac[2] * ca;
+          r += (sky[0] - r) * rim; g += (sky[1] - g) * rim; b += (sky[2] - b) * rim;
+          r += sc[0] * sp; g += sc[1] * sp; b += sc[2] * sp;
+
+          const qx = ((x - 1) * nx0 - 0.5) * 2;
+          const vig = 1 - look.vignette * (qx * qx + qy * qy) * 0.5;
+          const o = (imgRow + x - 1) * 4;
+          data[o] = r * vig * 255;
+          data[o + 1] = g * vig * 255;
+          data[o + 2] = b * vig * 255;
+          data[o + 3] = 255;
+        }
+      }
+      this.offCtx.putImageData(this.image, 0, 0);
+      const ctx = this.ctx;
+      const k = cell * this.renderScale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(this.off, 0, 0, gw, gh, 0, 0, gw * k, gh * k);
+    }
+
+    readStats() {
+      if (!this.h) return null;
+      let maxH = 0, maxV = 0, sum = 0, bad = 0;
+      const SW = this.SW;
+      for (let y = 1; y <= this.gh; y++) {
+        for (let x = 1; x <= this.gw; x++) {
+          const i = y * SW + x, h = this.h[i], v = this.v[i];
+          if (!isFinite(h) || !isFinite(v)) { bad++; continue; }
+          maxH = Math.max(maxH, Math.abs(h));
+          maxV = Math.max(maxV, Math.abs(v));
+          sum += h;
+        }
+      }
+      return { maxH, maxV, meanH: sum / (this.gw * this.gh), nonFinite: bad };
+    }
+
+    destroy() {}
+  }
+
+  FR.CpuEngine = CpuEngine;
+})(window.FR = window.FR || {});
+
+/* ---- js/input.js ---- */
+/*
+ * Fluid Ripple — pointer input.
+ *
+ * Turns pointer events into stroke events for the simulation:
+ *   tap    – finger/pen/mouse goes down: a single drop
+ *   drag   – motion while down: a continuous segment (uses coalesced events,
+ *            so 120–240 Hz touch sampling is not thrown away between frames)
+ *   hover  – mouse motion without a button: a light wake (desktop only)
+ *   pulse  – a finger held still emits a rhythmic drop
+ *
+ * Every pointer is tracked independently, so multi-touch just works.
+ * Events are queued and drained once per animation frame.
+ */
+(function (FR) {
+  'use strict';
+
+  const STILL_RADIUS = 6;      // px of drift still counted as "holding still"
+  const PULSE_DELAY = 320;     // ms of stillness before pulsing starts
+  const PULSE_EVERY = 420;     // ms between pulses
+  const MAX_SEGMENT = 400;     // px; longer jumps are treated as glitches and split
+
+  class InputController {
+    constructor(target, hooks) {
+      this.target = target;
+      this.hooks = hooks || {};
+      this.queue = [];
+      this.pointers = new Map();
+      this.hover = null;
+      this.options = { pulse: true, hover: true };
+      this._bind();
+    }
+
+    get activeCount() { return this.pointers.size; }
+
+    _bind() {
+      const t = this.target;
+      this._down = this._down.bind(this);
+      this._move = this._move.bind(this);
+      this._up = this._up.bind(this);
+      this._leave = this._leave.bind(this);
+      t.addEventListener('pointerdown', this._down, { passive: false });
+      t.addEventListener('pointermove', this._move, { passive: true });
+      t.addEventListener('pointerup', this._up, { passive: true });
+      t.addEventListener('pointercancel', this._up, { passive: true });
+      t.addEventListener('lostpointercapture', this._up, { passive: true });
+      t.addEventListener('pointerleave', this._leave, { passive: true });
+      t.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    _local(e) {
+      const r = this.target.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    /** Touch contact size → brush scale; pen pressure → force. */
+    _shape(e) {
+      let size = 1, force = 1;
+      if (e.pointerType === 'touch' && e.width > 2 && e.height > 2) {
+        size = Math.min(1.7, Math.max(0.8, Math.sqrt(e.width * e.height) / 26));
+      }
+      if (e.pointerType === 'pen' && e.pressure > 0) {
+        force = 0.35 + e.pressure * 1.3;
+        size = 0.8 + e.pressure * 0.5;
+      }
+      return { size, force };
+    }
+
+    _down(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      try { this.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const p = this._local(e);
+      const shape = this._shape(e);
+      const now = performance.now();
+      this.pointers.set(e.pointerId, {
+        x: p.x, y: p.y, ax: p.x, ay: p.y, t: e.timeStamp || now,
+        stillSince: now, lastPulse: now,
+        type: e.pointerType, size: shape.size, force: shape.force
+      });
+      this.hover = null;
+      this.queue.push({ kind: 'tap', x0: p.x, y0: p.y, x1: p.x, y1: p.y, force: shape.force, size: shape.size });
+      if (this.hooks.onStart) this.hooks.onStart(e);
+      if (this.hooks.onActivity) this.hooks.onActivity();
+    }
+
+    _move(e) {
+      const ptr = this.pointers.get(e.pointerId);
+      if (!ptr) {
+        if (e.pointerType === 'mouse' && e.buttons === 0 && this.options.hover) this._hover(e);
+        return;
+      }
+      const samples = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+      const list = samples && samples.length ? samples : [e];
+      const r = this.target.getBoundingClientRect();
+      for (let i = 0; i < list.length; i++) {
+        const ev = list[i];
+        const x = ev.clientX - r.left, y = ev.clientY - r.top;
+        this._segment(ptr, x, y, 'drag', ptr.force, ptr.size, ev.timeStamp);
+      }
+      // Restart the "held still" timer once the finger has really moved.
+      if (Math.hypot(ptr.x - ptr.ax, ptr.y - ptr.ay) > STILL_RADIUS) {
+        ptr.ax = ptr.x;
+        ptr.ay = ptr.y;
+        ptr.stillSince = performance.now();
+      }
+      if (e.pointerType === 'pen' && e.pressure > 0) ptr.force = 0.35 + e.pressure * 1.3;
+      if (this.hooks.onActivity) this.hooks.onActivity();
+    }
+
+    _segment(ptr, x, y, kind, force, size, stamp) {
+      const dx = x - ptr.x, dy = y - ptr.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.25) return;
+      const t = stamp || performance.now();
+      if (dist > MAX_SEGMENT) {
+        // A teleport (e.g. a dropped event burst) – start fresh from the new spot.
+        ptr.x = x;
+        ptr.y = y;
+        ptr.t = t;
+        return;
+      }
+      // Smoothed pointer speed (px/s): faster strokes push harder.
+      const elapsed = Math.max(1, t - (ptr.t || t - 16));
+      const inst = Math.min(4000, (dist / elapsed) * 1000);
+      ptr.speed = ptr.speed === undefined ? inst : ptr.speed + (inst - ptr.speed) * 0.35;
+      ptr.t = t;
+      this.queue.push({ kind, x0: ptr.x, y0: ptr.y, x1: x, y1: y, force, size, speed: ptr.speed });
+      ptr.x = x;
+      ptr.y = y;
+    }
+
+    _hover(e) {
+      const p = this._local(e);
+      if (!this.hover) { this.hover = { x: p.x, y: p.y, t: e.timeStamp }; return; }
+      const samples = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+      const list = samples && samples.length ? samples : [e];
+      const r = this.target.getBoundingClientRect();
+      for (let i = 0; i < list.length; i++) {
+        this._segment(this.hover, list[i].clientX - r.left, list[i].clientY - r.top, 'hover', 1, 1, list[i].timeStamp);
+      }
+      if (this.hooks.onActivity) this.hooks.onActivity();
+    }
+
+    _leave(e) {
+      if (e.pointerType === 'mouse') this.hover = null;
+    }
+
+    _up(e) {
+      if (!this.pointers.has(e.pointerId)) return;
+      this.pointers.delete(e.pointerId);
+      if (this.hooks.onActivity) this.hooks.onActivity();
+    }
+
+    /** Emits pulses for held pointers. Call once per frame. */
+    update(now) {
+      if (!this.options.pulse) return;
+      this.pointers.forEach(ptr => {
+        if (now - ptr.stillSince < PULSE_DELAY) return;
+        if (now - ptr.lastPulse < PULSE_EVERY) return;
+        ptr.lastPulse = now;
+        this.queue.push({ kind: 'pulse', x0: ptr.x, y0: ptr.y, x1: ptr.x, y1: ptr.y, force: ptr.force, size: ptr.size });
+        if (this.hooks.onPulse) this.hooks.onPulse();
+      });
+    }
+
+    drain() {
+      if (!this.queue.length) return null;
+      const q = this.queue;
+      this.queue = [];
+      return q;
+    }
+
+    cancelAll() {
+      this.pointers.clear();
+      this.hover = null;
+      this.queue.length = 0;
+    }
+  }
+
+  FR.InputController = InputController;
+})(window.FR = window.FR || {});
+
+/* ---- js/ui.js ---- */
+/*
+ * Fluid Ripple — interface: floating buttons, the controls sheet, toasts.
+ * The UI never touches the simulation directly; it reports intent to the app
+ * through a small set of callbacks (set / clear / reset / toggleRain).
+ */
+(function (FR) {
+  'use strict';
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  class UI {
+    constructor(api) {
+      this.api = api;
+      this.body = document.body;
+      this.sheet = $('#sheet');
+      this.btnControls = $('#btn-controls');
+      this.btnClear = $('#btn-clear');
+      this.btnFullscreen = $('#btn-fullscreen');
+      this.hint = $('#hint');
+      this.stats = $('#stats');
+      this.toastEl = $('#toast');
+      this.toastMsg = $('#toast-msg');
+      this.toastAction = $('#toast-action');
+      this.ranges = $$('input[type="range"][data-key]');
+      this.switches = $$('.switch input[data-key]');
+      this.segments = $$('.segmented[data-key]');
+      this.sideMQ = window.matchMedia('(orientation: landscape) and (max-height: 540px)');
+      this._toastTimer = 0;
+      this._dimTimer = 0;
+      this._installEvent = null;
+      this._buildSwatches();
+      this._bind();
+    }
+
+    // ------------------------------------------------------------ building
+    _buildSwatches() {
+      const wrap = $('#swatches');
+      wrap.textContent = '';
+      FR.palettes.list.forEach((p, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch';
+        b.setAttribute('role', 'radio');
+        b.dataset.value = p.id;
+        b.title = `${p.name} (${i + 1})`;
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.style.background = FR.palettes.cssGradient(p, 120);
+        const label = document.createElement('span');
+        label.textContent = p.name;
+        b.append(chip, label);
+        wrap.appendChild(b);
+      });
+      this.swatches = $$('.swatch', wrap);
+    }
+
+    _bind() {
+      this.btnControls.addEventListener('click', (e) => this.openSheet(e.detail === 0));
+      $('#sheet-close').addEventListener('click', () => this.closeSheet());
+      this.btnClear.addEventListener('click', () => { this._pop(this.btnClear); this.api.clear(); });
+      $('#sheet-clear').addEventListener('click', () => this.api.clear());
+      $('#tgl-rain').addEventListener('click', () => this.api.toggleRain());
+      $('#btn-reset').addEventListener('click', () => this.api.reset());
+      this.toastAction.addEventListener('click', () => {
+        const fn = this._toastHandler;
+        this.hideToast();
+        if (fn) fn();
+      });
+
+      this.ranges.forEach(input => {
+        input.addEventListener('input', () => {
+          const v = parseFloat(input.value);
+          this._paintRange(input);
+          this.api.set(input.dataset.key, v, { preview: true });
+        });
+      });
+
+      this.switches.forEach(input => {
+        input.addEventListener('change', () => this.api.set(input.dataset.key, input.checked));
+      });
+
+      this._radioGroup(this.swatches, (value) => this.api.set('palette', value, { preview: true }));
+      this.segments.forEach(seg => {
+        this._radioGroup($$('button', seg), (value) => this.api.set(seg.dataset.key, value));
+      });
+
+      this._bindSheetDrag();
+      this._bindFullscreen();
+      this._bindInstall();
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && this.isSheetOpen()) { e.preventDefault(); this.closeSheet(); }
+      });
+    }
+
+    /** Accessible radio group: arrow keys move, roving tabindex. */
+    _radioGroup(buttons, onPick) {
+      buttons.forEach((b, i) => {
+        b.addEventListener('click', () => onPick(b.dataset.value));
+        b.addEventListener('keydown', (e) => {
+          const horizontal = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+          if (!(e.key in horizontal)) return;
+          e.preventDefault();
+          const next = buttons[(i + horizontal[e.key] + buttons.length) % buttons.length];
+          next.focus();
+          onPick(next.dataset.value);
+        });
+      });
+    }
+
+    _paintRange(input) {
+      const pct = ((parseFloat(input.value) - input.min) / (input.max - input.min)) * 100;
+      input.style.setProperty('--fill', pct.toFixed(2) + '%');
+    }
+
+    _pop(el) {
+      el.classList.remove('pop');
+      void el.offsetWidth; // restart the animation
+      el.classList.add('pop');
+    }
+
+    // ------------------------------------------------------------- syncing
+    /** Reflect the full settings object in every control. */
+    sync(s, extra) {
+      const labels = FR.settings.labels;
+      this.ranges.forEach(input => {
+        const key = input.dataset.key;
+        if (document.activeElement !== input || input.value !== String(s[key])) input.value = s[key];
+        this._paintRange(input);
+        const out = document.getElementById('out-' + key);
+        if (out && labels[key]) out.textContent = labels[key](s[key]);
+      });
+      this.switches.forEach(input => { input.checked = !!s[input.dataset.key]; });
+      this.segments.forEach(seg => this._setRadio($$('button', seg), s[seg.dataset.key]));
+      this._setRadio(this.swatches, s.palette);
+      const pal = FR.palettes.byId[s.palette];
+      $('#out-palette').textContent = pal.name;
+      const rain = $('#tgl-rain');
+      rain.setAttribute('aria-pressed', String(!!s.rain));
+      const q = $('#out-quality');
+      if (q) q.textContent = extra && extra.qualityLabel ? extra.qualityLabel : '';
+      this.stats.hidden = !s.showStats;
+    }
+
+    _setRadio(buttons, value) {
+      let any = false;
+      buttons.forEach(b => {
+        const on = b.dataset.value === value;
+        any = any || on;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      if (!any && buttons[0]) buttons[0].tabIndex = 0;
+    }
+
+    /** Re-theme the chrome to match the active color map. */
+    applyTheme(palette) {
+      const root = document.documentElement.style;
+      root.setProperty('--accent', palette.ui);
+      root.setProperty('--bg', palette.theme);
+      const rgb = FR.palettes.hexToRgb(palette.ui);
+      const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      root.setProperty('--accent-ink', lum > 0.45 ? '#0b1418' : '#ffffff');
+      this.body.classList.toggle('light-map', !!palette.light);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', palette.theme);
+    }
+
+    // --------------------------------------------------------------- sheet
+    isSheetOpen() { return this.sheet.classList.contains('open'); }
+
+    openSheet(viaKeyboard) {
+      if (this.isSheetOpen()) return;
+      this.sheet.removeAttribute('inert');
+      this.sheet.style.removeProperty('--drag');
+      this.sheet.style.removeProperty('--drag-x');
+      this.sheet.classList.add('open');
+      this.body.classList.add('sheet-open');
+      this.btnControls.setAttribute('aria-expanded', 'true');
+      if (viaKeyboard) {
+        const first = $('#ctl-viscosity');
+        setTimeout(() => first.focus({ preventScroll: true }), 60);
+      }
+      this.hideHint();
+    }
+
+    closeSheet() {
+      if (!this.isSheetOpen()) return;
+      const hadFocus = this.sheet.contains(document.activeElement);
+      this.sheet.classList.remove('open', 'dragging');
+      this.sheet.style.removeProperty('--drag');
+      this.sheet.style.removeProperty('--drag-x');
+      this.sheet.setAttribute('inert', '');
+      this.body.classList.remove('sheet-open');
+      this.btnControls.setAttribute('aria-expanded', 'false');
+      if (hadFocus) this.btnControls.focus({ preventScroll: true });
+    }
+
+    toggleSheet(viaKeyboard) { this.isSheetOpen() ? this.closeSheet() : this.openSheet(viaKeyboard); }
+
+    /** Where a preview drop should land: the middle of the uncovered water. */
+    previewPoint(w, h) {
+      if (!this.isSheetOpen()) return { x: w / 2, y: h / 2 };
+      const r = this.sheet.getBoundingClientRect();
+      if (this.sideMQ.matches) return { x: Math.max(40, r.left / 2), y: h / 2 };
+      return { x: w / 2, y: Math.max(40, r.top / 2) };
+    }
+
+    /** Swipe the sheet away by its grab area (down in portrait, right in landscape). */
+    _bindSheetDrag() {
+      const grab = $('#sheet-grab');
+      let start = null;
+      grab.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        start = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+        try { grab.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        this.sheet.classList.add('dragging');
+      });
+      grab.addEventListener('pointermove', (e) => {
+        if (!start || e.pointerId !== start.id) return;
+        if (this.sideMQ.matches) {
+          const dx = Math.max(0, e.clientX - start.x);
+          this.sheet.style.setProperty('--drag-x', dx + 'px');
+        } else {
+          const dy = e.clientY - start.y;
+          const eased = dy < 0 ? dy * 0.2 : dy; // resist upward pulls
+          this.sheet.style.setProperty('--drag', eased + 'px');
+        }
+      });
+      const end = (e) => {
+        if (!start || e.pointerId !== start.id) return;
+        const dt = Math.max(1, performance.now() - start.t);
+        const d = this.sideMQ.matches ? e.clientX - start.x : e.clientY - start.y;
+        const velocity = d / dt;
+        start = null;
+        this.sheet.classList.remove('dragging');
+        if (d > 90 || velocity > 0.55) this.closeSheet();
+        else {
+          this.sheet.style.removeProperty('--drag');
+          this.sheet.style.removeProperty('--drag-x');
+        }
+      };
+      grab.addEventListener('pointerup', end);
+      grab.addEventListener('pointercancel', end);
+    }
+
+    // ---------------------------------------------------------- fullscreen
+    _bindFullscreen() {
+      const d = document;
+      const enabled = d.fullscreenEnabled || d.webkitFullscreenEnabled;
+      const standaloneFs = window.matchMedia('(display-mode: fullscreen)').matches;
+      if (!enabled || standaloneFs) return;
+      this.btnFullscreen.hidden = false;
+      this.btnFullscreen.addEventListener('click', () => this.toggleFullscreen());
+      const onChange = () => {
+        const on = !!(d.fullscreenElement || d.webkitFullscreenElement);
+        this.body.classList.toggle('is-fullscreen', on);
+        this.btnFullscreen.setAttribute('aria-label', on ? 'Exit full screen' : 'Enter full screen');
+      };
+      d.addEventListener('fullscreenchange', onChange);
+      d.addEventListener('webkitfullscreenchange', onChange);
+    }
+
+    toggleFullscreen() {
+      const d = document, el = d.documentElement;
+      if (this.btnFullscreen.hidden) return;
+      try {
+        if (d.fullscreenElement || d.webkitFullscreenElement) {
+          (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+        } else {
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          const p = req.call(el, { navigationUI: 'hide' });
+          if (p && p.catch) p.catch(() => {});
+        }
+      } catch (e) { /* not allowed here */ }
+    }
+
+    // ------------------------------------------------------------- install
+    _bindInstall() {
+      const btn = $('#btn-install');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        this._installEvent = e;
+        btn.hidden = false;
+      });
+      btn.addEventListener('click', async () => {
+        const ev = this._installEvent;
+        if (!ev) return;
+        this._installEvent = null;
+        btn.hidden = true;
+        ev.prompt();
+        try { await ev.userChoice; } catch (err) { /* ignore */ }
+      });
+      window.addEventListener('appinstalled', () => {
+        btn.hidden = true;
+        this.toast('Installed — find Fluid Ripple on your home screen');
+      });
+
+      const ua = navigator.userAgent;
+      const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+      if (iOS && !standalone && location.protocol.startsWith('http')) $('#ios-hint').hidden = false;
+      if (!('vibrate' in navigator)) $('#row-haptics').hidden = true;
+    }
+
+    setOfflineStatus(text, ok) {
+      $('#offline-status').textContent = text;
+      $('#offline-dot').classList.toggle('ok', !!ok);
+    }
+
+    // ---------------------------------------------------------- feedback
+    toast(message, opts) {
+      opts = opts || {};
+      clearTimeout(this._toastTimer);
+      this.toastMsg.textContent = message;
+      this._toastHandler = opts.onAction || null;
+      this.toastAction.hidden = !opts.action;
+      this.toastAction.textContent = opts.action || '';
+      this.toastEl.classList.add('show');
+      const duration = opts.duration || (opts.action ? 9000 : 2600);
+      this._toastTimer = setTimeout(() => this.hideToast(), duration);
+    }
+
+    hideToast() {
+      clearTimeout(this._toastTimer);
+      this.toastEl.classList.remove('show');
+    }
+
+    hideHint() {
+      if (this.hint.classList.contains('gone')) return;
+      this.hint.classList.add('gone');
+      setTimeout(() => { this.hint.hidden = true; }, 1000);
+    }
+
+    /** Controls fade back while the user is playing with the water. */
+    touchActivity(active) {
+      clearTimeout(this._dimTimer);
+      if (active) this.body.classList.add('dim');
+      else this._dimTimer = setTimeout(() => this.body.classList.remove('dim'), 900);
+    }
+
+    setStats(text) {
+      if (!this.stats.hidden) this.stats.textContent = text;
+    }
+
+    fatal(message) {
+      const el = $('#fatal');
+      $('#fatal-msg').textContent = message;
+      el.hidden = false;
+    }
+  }
+
+  FR.UI = UI;
+})(window.FR = window.FR || {});
+
+/* ---- js/app.js ---- */
+/*
+ * Fluid Ripple — application shell.
+ *
+ * Owns the frame loop and glues together settings → physics, input → splats,
+ * engine selection (WebGL2 with a CPU fallback), adaptive quality, idle
+ * sleeping, and offline support.
+ */
+(function (FR) {
+  'use strict';
+
+  const S = FR.settings;
+  const params = new URLSearchParams(location.search);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const MAX_GPU_CELLS = 620000;
+  const CALM_DURATION = 0.42;    // s — the "clear" animation
+  const CALM_RATE = 13;          // 1/s extra damping while calming
+  const IDLE_EPSILON = 0.006;    // amplitude below which the loop may sleep
+  const DRAG_RATIO = 0.8;       // drag trench depth relative to a tap
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  class App {
+    constructor() {
+      this.stage = document.getElementById('stage');
+      this.settings = S.load();
+      if (params.get('stats') === '1') this.settings.showStats = true;
+      this.autoLevel = S.loadAutoLevel() || this._defaultAutoLevel();
+      this.engine = null;
+      this.running = false;
+      this.raf = 0;
+      this.last = 0;
+      this.dt = 1 / 60;
+      this.activity = 0;
+      this.calmT = 0;
+      this.forceFrames = 0;
+      this.timed = [];
+      this.nextRain = 0;
+      this.cssW = 0;
+      this.cssH = 0;
+      this.needsResize = true;
+      this.lastPreview = 0;
+      this.lastHaptic = 0;
+      this.hoverUntil = 0;
+      this.wasTouching = false;
+      this.statsWin = { frames: 0, time: 0, steps: 0, splats: 0, last: performance.now() };
+      this.gov = { frames: 0, time: 0, sq: 0, bad: 0 };
+      this.lastPlan = null;
+      this._saveTimer = 0;
+      this._frame = this._frame.bind(this);
+    }
+
+    // ------------------------------------------------------------ start-up
+    start() {
+      this.ui = new FR.UI({
+        set: (k, v, o) => this.set(k, v, o),
+        clear: () => this.clear(),
+        reset: () => this.reset(),
+        toggleRain: () => this.set('rain', !this.settings.rain)
+      });
+
+      if (!this._createEngine()) {
+        this.ui.fatal('This browser could not start the simulation. Try a recent version of Safari, Chrome, Firefox or Edge.');
+        return;
+      }
+
+      this.input = new FR.InputController(this.stage, {
+        onStart: (e) => {
+          this.ui.hideHint();
+          if (e.pointerType !== 'mouse') this._haptic(7);
+          this.wake();
+        },
+        onActivity: () => this.wake(),
+        onPulse: () => this._haptic(4)
+      });
+
+      this._applySettings(true);
+      this._bindGlobal();
+      this._registerServiceWorker();
+
+      if (!reducedMotion) this._scheduleWelcome();
+      setTimeout(() => this.ui.hideHint(), 7000);
+      this.wake();
+    }
+
+    _defaultAutoLevel() {
+      const mem = navigator.deviceMemory || 4;
+      const cores = navigator.hardwareConcurrency || 4;
+      if (mem <= 2 || cores <= 2) return 'medium';
+      return 'high';
+    }
+
+    _createEngine() {
+      const force = params.get('engine');
+      const make = (Kind) => {
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('aria-hidden', 'true');
+        this.stage.appendChild(canvas);
+        try {
+          return new Kind(canvas, {
+            format: params.get('format'),
+            onLost: () => { this.ui.toast('Graphics paused by the system…'); },
+            onRestored: () => { this.needsResize = true; this._applySettings(); this.wake(); }
+          });
+        } catch (err) {
+          console.warn(`[fluid-ripple] ${Kind.name} unavailable:`, err && err.message);
+          canvas.remove();
+          return null;
+        }
+      };
+      if (force !== 'cpu' && FR.WebGLEngine) this.engine = make(FR.WebGLEngine);
+      if (!this.engine && FR.CpuEngine) this.engine = make(FR.CpuEngine);
+      return !!this.engine;
+    }
+
+    _bindGlobal() {
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(() => { this.needsResize = true; this.wake(); }).observe(this.stage);
+      }
+      window.addEventListener('resize', () => { this.needsResize = true; this.wake(); });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.input.cancelAll();
+          this._flushSave();
+        } else {
+          this.last = 0;
+          this.wake();
+        }
+      });
+      window.addEventListener('pagehide', () => this._flushSave());
+
+      // iOS Safari: stop pinch-zoom and double-tap zoom on the chrome.
+      ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+      document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+      document.addEventListener('keydown', (e) => this._onKey(e));
+    }
+
+    _onKey(e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+      const k = e.key.toLowerCase();
+      if (k === 'c') this.clear();
+      else if (k === 's') this.ui.toggleSheet(true);
+      else if (k === 'r') this.set('rain', !this.settings.rain);
+      else if (k === 'f') this.ui.toggleFullscreen();
+      else if (k === 'h') document.body.classList.toggle('zen');
+      else if (k === ' ' && tag !== 'BUTTON') { e.preventDefault(); this.dropAt(this.cssW / 2, this.cssH / 2, 1); }
+      else if (/^[1-9]$/.test(k)) {
+        const p = FR.palettes.list[parseInt(k, 10) - 1];
+        if (p) this.set('palette', p.id, { preview: true });
+      } else return;
+      this.ui.hideHint();
+    }
+
+    // ------------------------------------------------------------- settings
+    get qualityLevel() {
+      return this.settings.quality === 'auto' ? this.autoLevel : this.settings.quality;
+    }
+
+    set(key, value, opts) {
+      if (!(key in S.DEFAULTS) || this.settings[key] === value) return;
+      this.settings[key] = value;
+      this._applySettings(key === 'quality' || key === 'palette');
+      this._queueSave();
+      if (opts && opts.preview) this._previewDrop();
+      if (key === 'rain') {
+        this.nextRain = 0;
+        if (value) this.ui.hideHint();
+      }
+      this.wake();
+    }
+
+    reset() {
+      this.settings = S.sanitize(null);
+      this._applySettings(true);
+      this._queueSave();
+      this.ui.toast('Defaults restored');
+      this.wake();
+    }
+
+    _applySettings(full) {
+      const s = this.settings;
+      const m = S.map;
+      const pal = FR.palettes.byId[s.palette];
+      const q = S.QUALITY[this.qualityLevel];
+
+      this.amp = m.tapAmplitude(s.strength);
+      this.sigma = m.size(s.size);
+      const decay = m.decay(s.decay);
+      this.phys = {
+        speed: m.speed(s.speed) * m.viscousSlowdown(s.viscosity),
+        nu: m.viscosity(s.viscosity),
+        decay,
+        leak: 0.05 + decay * 0.12,
+        calm: 0,
+        absorb: s.edges === 'absorb',
+        absorbRate: 28,
+        band: clamp(Math.min(this.cssW || 400, this.cssH || 400) * 0.14, 40, 120)
+      };
+
+      const rgb = FR.palettes.hexToRgb;
+      this.look = {
+        mode: pal.mode === 'energy' ? 1 : 0,
+        gain: pal.gain,
+        slopeGain: pal.slopeGain || 0,
+        normal: pal.normal,
+        light: s.lighting,
+        diffuse: pal.diffuse,
+        spec: pal.spec,
+        shine: pal.shine,
+        caustic: pal.caustic,
+        fresnel: pal.fresnel,
+        vignette: pal.vignette,
+        specColor: rgb(pal.specColor),
+        accent: rgb(pal.accent),
+        sky: rgb(pal.sky),
+        bicubic: q.bicubic
+      };
+
+      if (full) {
+        this.engine.setPalette(FR.palettes.buildLUT(pal, 256));
+        this.ui.applyTheme(pal);
+        this.needsResize = true;
+      }
+      if (this.input) {
+        this.input.options.pulse = s.pulse;
+        this.input.options.hover = s.hover;
+      }
+      this.ui.sync(s, { qualityLabel: this._qualityLabel() });
+      this.forceFrames = Math.max(this.forceFrames, 2);
+    }
+
+    _qualityLabel() {
+      const q = S.QUALITY[this.qualityLevel].label;
+      if (this.engine && this.engine.kind === 'cpu') return 'CPU mode';
+      return this.settings.quality === 'auto' ? `Auto · ${q}` : q;
+    }
+
+    _queueSave() {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = setTimeout(() => this._flushSave(), 300);
+    }
+
+    _flushSave() {
+      clearTimeout(this._saveTimer);
+      S.save(this.settings);
+    }
+
+    // --------------------------------------------------------------- actions
+    clear() {
+      this.calmT = CALM_DURATION;
+      this.timed.length = 0;
+      this._haptic([8, 40, 8]);
+      this.ui.hideHint();
+      this.wake();
+    }
+
+    dropAt(x, y, force, sizeScale) {
+      this.timed.push({ at: 0, x, y, force: force || 1, size: sizeScale || 1 });
+      this.wake();
+    }
+
+    _previewDrop() {
+      const now = performance.now();
+      if (now - this.lastPreview < 550) return;
+      this.lastPreview = now;
+      const p = this.ui.previewPoint(this.cssW, this.cssH);
+      this.dropAt(p.x, p.y, 0.9);
+    }
+
+    _scheduleWelcome() {
+      const t0 = performance.now();
+      const w = () => this.cssW, h = () => this.cssH;
+      this.timed.push(
+        { at: t0 + 450, fx: 0.5, fy: 0.46, force: 1, size: 1.2 },
+        { at: t0 + 1250, fx: 0.3, fy: 0.64, force: 0.6, size: 1 },
+        { at: t0 + 1800, fx: 0.72, fy: 0.3, force: 0.5, size: 1 }
+      );
+      this._resolveTimed = (ev) => {
+        if (ev.fx !== undefined) { ev.x = ev.fx * w(); ev.y = ev.fy * h(); }
+      };
+    }
+
+    _haptic(pattern) {
+      if (!this.settings.haptics || !('vibrate' in navigator)) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      const now = performance.now();
+      if (now - this.lastHaptic < 45) return;
+      this.lastHaptic = now;
+      try { navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+    }
+
+    // ------------------------------------------------------------ frame loop
+    wake() {
+      this.forceFrames = Math.max(this.forceFrames, 1);
+      if (this.running) return;
+      this.running = true;
+      this.last = 0;
+      this.raf = requestAnimationFrame(this._frame);
+    }
+
+    _resize() {
+      const rect = this.stage.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      const q = S.QUALITY[this.qualityLevel];
+      const dpr = window.devicePixelRatio || 1;
+      const renderScale = Math.min(dpr, q.dpr);
+      const cell = Math.max(q.cell, Math.sqrt((w * h) / MAX_GPU_CELLS));
+      this.cssW = w;
+      this.cssH = h;
+      this.engine.resize(w, h, renderScale, cell);
+      this.phys.band = clamp(Math.min(w, h) * 0.14, 40, 120);
+      this.needsResize = false;
+    }
+
+    _toSplat(ev) {
+      const sig = this.sigma * (ev.size || 1);
+      const base = { x0: ev.x0, y0: ev.y0, x1: ev.x1, y1: ev.y1 };
+      switch (ev.kind) {
+        case 'tap':
+          return Object.assign(base, { type: 0, amp: this.amp * ev.force, sigma: sig * 1.3 });
+        case 'pulse':
+          return Object.assign(base, { type: 0, amp: this.amp * 0.65 * ev.force, sigma: sig * 1.15 });
+        case 'hover':
+          return Object.assign(base, { type: 1, amp: this.amp * DRAG_RATIO * 0.32, sigma: sig * 0.9 });
+        default: {
+          const boost = 0.75 + 0.6 * smoothstep(80, 1600, ev.speed || 0);
+          return Object.assign(base, { type: 1, amp: this.amp * DRAG_RATIO * ev.force * boost, sigma: sig });
+        }
+      }
+    }
+
+    _collectSplats(now, dt) {
+      const out = [];
+      const events = this.input.drain();
+      if (events) {
+        for (let i = 0; i < events.length; i++) {
+          out.push(this._toSplat(events[i]));
+          if (events[i].kind === 'hover') this.hoverUntil = now + 1500;
+        }
+      }
+      // Timed drops (welcome, previews, keyboard).
+      if (this.timed.length) {
+        const keep = [];
+        for (const ev of this.timed) {
+          if (ev.at > now) { keep.push(ev); continue; }
+          if (this._resolveTimed) this._resolveTimed(ev);
+          out.push({ type: 0, x0: ev.x, y0: ev.y, x1: ev.x, y1: ev.y, amp: this.amp * ev.force, sigma: this.sigma * 1.3 * (ev.size || 1) });
+        }
+        this.timed = keep;
+      }
+      // Rain: a Poisson process scaled to the screen area.
+      if (this.settings.rain) {
+        const rate = clamp((this.cssW * this.cssH) / (390 * 844) * 3, 2, 9);
+        if (!this.nextRain) this.nextRain = now + 120;
+        let guard = 0;
+        while (now >= this.nextRain && guard++ < 6) {
+          const r = Math.random();
+          const x = 12 + Math.random() * (this.cssW - 24);
+          const y = 12 + Math.random() * (this.cssH - 24);
+          out.push({ type: 0, x0: x, y0: y, x1: x, y1: y, amp: this.amp * (0.3 + 0.6 * r * r), sigma: this.sigma * (0.6 + 0.6 * Math.random()) });
+          this.nextRain += (-Math.log(1 - Math.random()) / rate) * 1000;
+        }
+        if (now - this.nextRain > 1000) this.nextRain = now;
+      }
+      return out;
+    }
+
+    _frame(now) {
+      this.raf = 0;
+      let rawDt = this.last ? (now - this.last) / 1000 : 1 / 60;
+      const resumed = !this.last;
+      const wallDt = Math.min(rawDt, 0.1);
+      this.last = now;
+      rawDt = clamp(rawDt, 1 / 240, 1 / 24);
+      // Light smoothing of the frame time keeps wave speed steady through jitter.
+      this.dt += (rawDt - this.dt) * 0.25;
+      const dt = this.dt;
+
+      if (this.needsResize) this._resize();
+
+      this.input.update(now);
+      const splats = this._collectSplats(now, dt);
+
+      // Clear-surface animation: heavy damping, then an exact zero.
+      if (this.calmT > 0) {
+        this.calmT -= wallDt; // wall-clock, so clearing feels instant even on slow devices
+        this.phys.calm = CALM_RATE;
+        if (this.calmT <= 0) {
+          this.calmT = 0;
+          this.phys.calm = 0;
+          this.engine.clear();
+          this.activity = 0;
+        }
+      }
+
+      const plan = this.engine.lost ? null : this.engine.step(dt, splats, this.phys);
+      if (!this.engine.lost) this.engine.render(this.look);
+
+      // Track how much motion is left so the loop can sleep when the water is still.
+      for (let i = 0; i < splats.length; i++) this.activity = Math.max(this.activity, Math.abs(splats[i].amp));
+      const P = this.phys;
+      const wavelength = Math.max(20, this.sigma * 6);
+      const kw = (2 * Math.PI) / wavelength;
+      const rate = 0.5 * (P.decay + P.leak + P.calm + P.nu * kw * kw);
+      this.activity *= Math.exp(-rate * dt);
+
+      // Controls step back while fingers are on the water.
+      const touching = this.input.activeCount > 0;
+      if (touching !== this.wasTouching) {
+        this.ui.touchActivity(touching);
+        this.wasTouching = touching;
+      }
+
+      this._stats(now, dt, plan, splats.length, resumed);
+      if (!resumed) this._govern(rawDt * 1000);
+
+      if (this.forceFrames > 0) this.forceFrames--;
+      const keepGoing = touching || this.settings.rain || this.calmT > 0 || this.timed.length > 0 ||
+        this.activity > IDLE_EPSILON || this.forceFrames > 0 || now < this.hoverUntil;
+      if (keepGoing) {
+        this.raf = requestAnimationFrame(this._frame);
+      } else {
+        this.running = false;
+        this.gov.frames = 0; this.gov.time = 0; this.gov.sq = 0;
+        this._stats(now, dt, plan, 0, false, true);
+      }
+    }
+
+    // ---------------------------------------------------- adaptive quality
+    _govern(frameMs) {
+      if (this.settings.quality !== 'auto' || this.engine.kind === 'cpu' || document.hidden) return;
+      const g = this.gov;
+      g.frames++;
+      g.time += frameMs;
+      g.sq += frameMs * frameMs;
+      if (g.time < 2000) return;
+      const avg = g.time / g.frames;
+      const sd = Math.sqrt(Math.max(0, g.sq / g.frames - avg * avg));
+      // A rock-steady 30 fps is a power-saving cap, not overload: leave it alone.
+      const capped30 = Math.abs(avg - 33.3) < 1.5 && sd < 2.5;
+      g.bad = avg > 21.5 && !capped30 ? g.bad + 1 : 0;
+      g.frames = 0; g.time = 0; g.sq = 0;
+      if (g.bad >= 2) {
+        g.bad = 0;
+        const idx = S.QUALITY_ORDER.indexOf(this.autoLevel);
+        if (idx > 0) {
+          this.autoLevel = S.QUALITY_ORDER[idx - 1];
+          S.saveAutoLevel(this.autoLevel);
+          this._applySettings(true);
+        }
+      }
+    }
+
+    _stats(now, dt, plan, nSplats, resumed, idle) {
+      const w = this.statsWin;
+      if (!resumed) { w.frames++; w.time += dt; }
+      if (plan) { w.steps += plan.steps; this.lastPlan = plan; }
+      w.splats += nSplats;
+      if (!this.settings.showStats) return;
+      if (!idle && now - w.last < 500) return;
+      const info = this.engine.info;
+      const fps = w.time > 0 ? w.frames / w.time : 0;
+      const lines = [
+        `${idle ? 'idle' : fps.toFixed(0) + ' fps'}  ${info.backend} ${info.format}`,
+        `grid ${info.grid} @ ${(+info.cell).toFixed(2)}px`,
+        `substeps ${w.frames ? (w.steps / w.frames).toFixed(1) : '-'}  quality ${this._qualityLabel()}`,
+        `touches ${this.input.activeCount}  splats/s ${w.time > 0 ? Math.round(w.splats / w.time) : 0}`
+      ];
+      this.ui.setStats(lines.join('\n'));
+      w.frames = 0; w.time = 0; w.steps = 0; w.splats = 0; w.last = now;
+    }
+
+    // ----------------------------------------------------------- offline
+    _registerServiceWorker() {
+      const ui = this.ui;
+      if (FR.singleFile || location.protocol === 'file:') {
+        ui.setOfflineStatus('Self-contained — runs fully offline', true);
+        return;
+      }
+      if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+      let userAskedReload = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (userAskedReload) location.reload();
+      });
+      const offerUpdate = (worker) => {
+        ui.toast('A new version is ready', {
+          action: 'Update',
+          onAction: () => { userAskedReload = true; worker.postMessage({ type: 'SKIP_WAITING' }); }
+        });
+      };
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state !== 'installed') return;
+              if (navigator.serviceWorker.controller) offerUpdate(worker);
+              else {
+                ui.setOfflineStatus('Saved for offline use', true);
+                ui.toast('Ready to work offline');
+              }
+            });
+          });
+          return navigator.serviceWorker.ready;
+        }).then(() => {
+          ui.setOfflineStatus('Available offline', true);
+        }).catch((err) => {
+          console.warn('[fluid-ripple] service worker registration failed', err);
+        });
+      });
+    }
+  }
+
+  function boot() {
+    const app = new App();
+    FR.app = app;
+    // Small hook for automated tests and tinkering from the console.
+    FR.debug = {
+      info: () => Object.assign({ quality: app.qualityLevel, kind: app.engine && app.engine.kind }, app.engine && app.engine.info),
+      stats: () => app.engine && app.engine.readStats(),
+      drop: (x, y, f) => app.dropAt(x, y, f),
+      settings: () => Object.assign({}, app.settings),
+      running: () => app.running
+    };
+    try {
+      app.start();
+    } catch (err) {
+      console.error(err);
+      const el = document.getElementById('fatal');
+      if (el) {
+        document.getElementById('fatal-msg').textContent = 'Something went wrong starting the simulation: ' + (err && err.message);
+        el.hidden = false;
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})(window.FR = window.FR || {});
+
+  </script>
+</body>
+</html>

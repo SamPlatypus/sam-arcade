@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<title>Desert Pals</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:#1a1426;color:#f3e9dc;font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif}
+main{position:relative;max-width:460px;margin:0 auto;padding:10px 14px 16px;display:flex;flex-direction:column;gap:9px}
+h1{margin:0;text-align:center;font-size:21px}
+h1 span{cursor:pointer}
+h1 small{display:block;font-size:11px;font-weight:400;opacity:.55;margin-top:2px}
+#snd{position:absolute;right:12px;top:6px;background:rgba(255,255,255,.12);border:0;border-radius:14px;color:#fff;font-size:16px;padding:4px 9px;cursor:pointer}
+.scene{border-radius:20px;overflow:hidden;background:#000}
+svg{display:block;width:100%;height:auto;max-height:38vh;margin:0 auto}
+#rock,#treeC{transform-box:fill-box;transform-origin:50% 100%}
+#rock{cursor:pointer}
+.wig{animation:wig .5s}.sway{animation:wig .9s}
+@keyframes wig{25%{transform:rotate(-6deg)}50%{transform:rotate(5deg)}75%{transform:rotate(-3deg)}}
+.ss{animation:ss 3s linear forwards;cursor:pointer}
+@keyframes ss{0%{transform:translate(0,0);opacity:0}12%{opacity:1}100%{transform:translate(-250px,90px);opacity:0}}
+#say{min-height:68px;background:rgba(255,255,255,.1);border-radius:18px;padding:10px 16px;font-size:16px;line-height:1.35;text-align:center}
+#who{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:12px;opacity:.9}
+.bar{height:9px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .6s}
+.btns{display:grid;gap:9px}
+.btns button{border:3px solid #f3e9dc;border-radius:18px;padding:11px 4px;font:inherit;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer}
+.btns button:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<main>
+  <h1><span id="n1">Gneiss</span> &amp; <span id="n2">Tuesday</span><small>tap a name to rename</small></h1>
+  <button id="snd" aria-label="Sound on or off">🔊</button>
+  <div class="scene">
+  <svg viewBox="0 0 400 280" aria-label="A pet rock and a Joshua tree character in the desert">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop id="s1" offset="0"/><stop id="s2" offset="1"/></linearGradient>
+    <radialGradient id="rg" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#b3a999"/><stop offset="1" stop-color="#6f675c"/></radialGradient></defs>
+    <rect width="400" height="280" fill="url(#sk)"/>
+    <g id="stars" fill="#fff"></g>
+    <circle id="sun" r="20"/>
+    <path id="mesa" d="M0 205 L40 190 L70 190 L90 175 L150 175 L170 195 L230 185 L260 170 L330 170 L350 190 L400 195 L400 280 L0 280Z"/>
+    <path id="sand" d="M0 238 Q100 226 200 236 T400 234 L400 280 L0 280Z"/>
+    <g id="treeG"><g id="treeC">
+      <g id="tree" stroke="#54402f" stroke-linecap="round" fill="none"></g>
+      <g id="bloom" style="display:none" fill="#f6efd9"></g>
+      <ellipse id="te1" cx="293" cy="222" rx="4" ry="5" fill="#1d1510"/>
+      <ellipse id="te2" cx="307" cy="222" rx="4" ry="5" fill="#1d1510"/>
+      <path id="tmo" d="M290 234 Q300 243 310 234" stroke="#1d1510" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g></g>
+    <rect x="248" y="100" width="110" height="165" fill="transparent" style="cursor:pointer" onclick="tpoke()"/>
+    <ellipse cx="125" cy="258" rx="62" ry="7" fill="#000" opacity=".25"/>
+    <g id="rock" onclick="poke()">
+      <path d="M62 252 Q54 208 94 194 Q134 176 172 200 Q196 226 184 252 Q124 264 62 252Z" fill="url(#rg)" stroke="#4d463e" stroke-width="3"/>
+      <path d="M96 204 Q112 196 128 200" stroke="#d6cdbd" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+      <ellipse id="e1" cx="105" cy="226" rx="5.5" ry="6.5" fill="#2a2420"/>
+      <ellipse id="e2" cx="143" cy="226" rx="5.5" ry="6.5" fill="#2a2420"/>
+      <path id="mo" d="M112 240 Q124 250 136 240" stroke="#2a2420" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <text id="zz" x="160" y="196" font-size="22" fill="#fff" opacity="0">z z</text>
+    </g>
+    <g id="sky2"></g>
+  </svg></div>
+  <div id="say"><b id="who"></b><span id="txt"></span></div>
+  <div class="bars">
+    <div>Fed<div class="bar"><i id="b1" style="background:#e0a070"></i></div></div>
+    <div>Water<div class="bar"><i id="b4" style="background:#5aa6d6"></i></div></div>
+    <div>Happy<div class="bar"><i id="b2" style="background:#e86f9a"></i></div></div>
+    <div>Content<div class="bar"><i id="b5" style="background:#e0c86a"></i></div></div>
+    <div>Rested<div class="bar"><i id="b3" style="background:#8f86e0"></i></div></div>
+    <div>Growth<div class="bar"><i id="b6" style="background:#6fb97a"></i></div></div>
+  </div>
+  <div class="btns" style="grid-template-columns:repeat(3,1fr)">
+    <button id="feed" style="background:#c9783c">Feed</button>
+    <button id="talk" style="background:#b3487a">Talk</button>
+    <button id="nap" style="background:#5a52b5">Nap</button>
+  </div>
+  <div class="btns" style="grid-template-columns:1fr 1fr">
+    <button id="water" style="background:#3d7fb8">Water</button>
+    <button id="chat" style="background:#4f8a5b">Chat</button>
+  </div>
+</main>
+<script>
+const FOODS=["a warm sunbeam","a prickly pear","a sprinkle of fine sand","one (1) lichen","a spoonful of moonlight","a crunchy bit of gravel","a hot dog","a slice of cheese"];
+const TALK=["Fun fact: Joshua trees are really giant yuccas, not true trees. I'd stand next to one anyway.","A tiny yucca moth is the only thing that pollinates Joshua trees. Teamwork, but smaller.","Joshua trees can live well over a hundred years. I'm older, but I don't brag.","Desert rocks grow a dark shiny coat called desert varnish over thousands of years. I'm working on mine.","Joshua Tree National Park is an official dark sky park. The stars here show off.","I'm a gneiss rock. It's pronounced 'nice'. I did not choose this, but I'm grateful.","I have no legs and zero regrets."];
+const TTALK=["Hello. I've been standing here. It's going well.","Technically I'm a yucca. Nobody mentions that on the way in.","I grow slowly. It's called being thorough.","One kind of moth pollinates me. We're very exclusive.","Thank you for stopping by. I notice these things. Slowly.","I flower after good seasons. No pressure. Some pressure."];
+const TPOKE=["Ah. A boop. Noted.","Mm. That's one of my branches.","I felt that. Eventually.","Gentle. I'm a hundred years of patience."];
+const WATERL=["Ahh. I'll think about that for a decade.","Water. Wonderful. I'll remember this.","That's the good stuff. Thank you."];
+const BAN=[["{t}, how's your day?","Same as Tuesday. Excellent."],["Do you ever get bored?","I'm photosynthesising. It takes a while."],["I'm older than you, you know.","Technically. But I have branches."],["Want to hear a fun fact?","I am the fun fact."],["I did not move today.","A personal best for both of us."]];
+const WISH=[["r","I wished for more cheese. Don't tell."],["t","I wished for rain. Slowly, ideally."],["r","I wished for nothing. I have everything. Mostly."],["t","I wished for another hundred years of this."]];
+const PAL=[
+{n:"night",a:"#0b1030",b:"#2a2358",mesa:"#2b2142",sand:"#4a3a4a",sun:["#f1eed8",90,60,14]},
+{n:"dawn",a:"#3b3a75",b:"#f4a67a",mesa:"#7a4a6a",sand:"#b98a6a",sun:["#ffb36b",70,150,22]},
+{n:"day",a:"#5aa6d6",b:"#f3dcc0",mesa:"#b07a6a",sand:"#dcae72",sun:["#fff2b0",210,55,20]},
+{n:"dusk",a:"#4b2a6b",b:"#f08a4b",mesa:"#6a3a5a",sand:"#a8704f",sun:["#ff9a5b",330,150,24]}];
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",pick=a=>a[Math.floor(Math.random()*a.length)];
+let per="day",asleep=false,first=false,lastAct=Date.now(),bt=null,tw=null;
+// ---- sound (made on the device, no files) ----
+let snd=true;try{snd=localStorage.getItem("pr_snd")!=="0"}catch(e){}
+let ac=null;
+function tone(f,d,type,v,f2,delay){try{if(!snd)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const SFX={rock:()=>tone(170,.22,"sine",.16,85),feed:()=>{tone(320,.07,"triangle",.1);tone(400,.07,"triangle",.1,0,.08)},tree:()=>{tone(660,1,"sine",.07);tone(990,.9,"sine",.04,0,.05)},water:()=>{tone(520,.12,"sine",.07,380);tone(420,.12,"sine",.06,300,.1)},wish:()=>[523,659,784].forEach((f,i)=>tone(f,.7,"sine",.06,0,i*.14)),nap:()=>tone(220,.8,"sine",.05,160)};
+$("snd").onclick=()=>{snd=!snd;try{localStorage.setItem("pr_snd",snd?"1":"0")}catch(e){}$("snd").textContent=snd?"🔊":"🔇";SFX.rock()};
+$("snd").textContent=snd?"🔊":"🔇";
+// ---- drawing ----
+function line(p,x1,y1,x2,y2,w){const l=document.createElementNS(NS,"line");l.setAttribute("x1",x1);l.setAttribute("y1",y1);l.setAttribute("x2",x2);l.setAttribute("y2",y2);l.setAttribute("stroke-width",w);p.appendChild(l)}
+const tr=$("tree"),TIPS=[[258,138],[344,128],[290,112],[266,168]];
+[[300,262,300,186,28],[300,200,268,172,9],[268,172,258,138,8],[300,190,332,165,9],[332,165,344,128,8],[300,186,302,140,8],[302,140,290,112,7]].forEach(b=>line(tr,...b));
+TIPS.forEach(([x,y])=>{for(let i=0;i<10;i++){const a=i/10*Math.PI*2;line(tr,x,y,x+Math.cos(a)*15,y+Math.sin(a)*15,3)}
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=document.createElementNS(NS,"circle");c.setAttribute("cx",x+Math.cos(a)*8);c.setAttribute("cy",y+Math.sin(a)*8);c.setAttribute("r",4.5);$("bloom").appendChild(c)}});
+for(let i=0;i<22;i++){const c=document.createElementNS(NS,"circle");c.setAttribute("cx",(i*97)%400);c.setAttribute("cy",(i*53)%150+8);c.setAttribute("r",i%3?1:1.6);$("stars").appendChild(c)}
+function scene(){
+  const d=new Date(),h=d.getHours()+d.getMinutes()/60,p=PAL[(h<5||h>=21)?0:h<8?1:h<17?2:3];per=p.n;
+  $("s1").setAttribute("stop-color",p.a);$("s2").setAttribute("stop-color",p.b);
+  $("mesa").setAttribute("fill",p.mesa);$("sand").setAttribute("fill",p.sand);
+  const s=$("sun");s.setAttribute("fill",p.sun[0]);s.setAttribute("cx",p.sun[1]);s.setAttribute("cy",p.sun[2]);s.setAttribute("r",p.sun[3]);
+  $("stars").style.opacity=per==="night"?1:per==="day"?0:.25;
+}
+// ---- state ----
+function load(){try{const s=JSON.parse(localStorage.getItem("pr_state"));if(s&&typeof s.fed==="number")return s}catch(e){}first=true;return{name:"Gneiss",fed:70,joy:70,rest:70,t:Date.now()}}
+let S=Object.assign({tname:"Tuesday",tw:70,tj:70,g:10,gd:"",gt:0,bl:0},load());
+const K=["fed","joy","rest","tw","tj"],clamp=v=>Math.min(100,Math.max(0,v));
+function save(){try{localStorage.setItem("pr_state",JSON.stringify(S))}catch(e){}}
+function decay(){const n=Date.now(),h=Math.max(0,(n-S.t)/36e5),r={fed:3,joy:2.5,rest:2,tw:1.2,tj:1};K.forEach(k=>S[k]=Math.max(10,S[k]-r[k]*h));S.t=n}
+function grow(n){const d=new Date().toDateString();if(S.gd!==d){S.gd=d;S.gt=0}const g=Math.min(n,Math.max(0,6-S.gt));S.gt+=g;S.g=Math.min(100,S.g+g)}
+function render(){
+  $("n1").textContent=S.name;$("n2").textContent=S.tname;
+  [S.fed,S.joy,S.rest,S.tw,S.tj,S.g].forEach((v,i)=>$("b"+(i+1)).style.width=v+"%");
+  const a=(S.fed+S.joy+S.rest)/3,b=(S.tw+S.tj)/2;
+  $("mo").setAttribute("d",`M112 240 Q124 ${a>60?250:a>35?241:232} 136 240`);
+  ["e1","e2"].forEach(e=>$(e).setAttribute("ry",asleep?1.2:6.5));$("zz").setAttribute("opacity",asleep?1:0);
+  $("tmo").setAttribute("d",`M290 234 Q300 ${b>60?243:b>35?236:229} 310 234`);
+  ["te1","te2"].forEach(e=>$(e).setAttribute("ry",per==="night"?1:5));
+  $("treeG").setAttribute("transform",`translate(300 262) scale(${.62+.38*S.g/100}) translate(-300 -262)`);
+  $("bloom").style.display=S.g>=100?"block":"none";
+}
+// ---- talking: rock is quick, tree types slowly but starts at once ----
+function say(w,t,ms){clearInterval(tw);const el=$("txt");$("who").textContent=w==="r"?S.name:w==="t"?S.tname:"";$("who").style.color=w==="t"?"#9fd6a4":"#e8c9a0";
+  ms=ms||(w==="t"?45:14);el.textContent=t[0];let i=1;tw=setInterval(()=>{if(i>=t.length){clearInterval(tw);return}el.textContent=t.slice(0,++i)},ms)}
+function banter(){const p=pick(BAN),f=s=>s.replace("{t}",S.tname);say("r",f(p[0]));clearTimeout(bt);bt=setTimeout(()=>say("t",f(p[1])),2600)}
+function wig(id,c){const r=$(id);r.classList.remove(c);void r.getBoundingClientRect();r.classList.add(c)}
+function act(fn){clearTimeout(bt);decay();fn();K.forEach(k=>S[k]=clamp(S[k]));lastAct=Date.now();save();render()}
+function poke(){if(asleep)return;act(()=>{S.joy+=3;SFX.rock();wig("rock","wig");say("r",pick(["Hehe. Rocks are ticklish. Nobody knows why.","Boop received.","You may pet me. I accept.","I'm choosing to enjoy that."]))})}
+function tpoke(){act(()=>{S.tj+=3;SFX.tree();wig("treeC","sway");say("t",pick(TPOKE))})}
+$("feed").onclick=()=>{if(asleep)return;act(()=>{S.fed+=25;S.joy+=5;SFX.feed();wig("rock","wig");say("r","Mmm, "+pick(FOODS)+". Perfect. Thank you.")})};
+$("talk").onclick=()=>{if(asleep)return;act(()=>{S.joy+=18;SFX.rock();wig("rock","wig");say("r",pick(TALK))})};
+$("nap").onclick=()=>{if(asleep)return;act(()=>{S.rest+=30;asleep=true;SFX.nap();say("r","Zzz... just resting my eyes. Intensely...");setTimeout(()=>{asleep=false;say("r","Back. Refreshed. Slightly more rock than before.");render()},4000)})};
+$("water").onclick=()=>act(()=>{const was=S.g;S.tw+=30;S.tj+=8;grow(3);SFX.water();wig("treeC","sway");say("t",pick(WATERL));bloomCheck(was)});
+$("chat").onclick=()=>act(()=>{const was=S.g;S.tj+=15;grow(1.5);SFX.tree();wig("treeC","sway");say("t",pick(TTALK));bloomCheck(was)});
+function bloomCheck(was){if(was<100&&S.g>=100&&!S.bl){S.bl=1;setTimeout(()=>say("t","I have... flowers. This is new. Thank you."),400)}}
+function ren(k,l){const n=prompt("Name:",S[k]);if(n&&n.trim()){S[k]=n.trim().slice(0,16);save();render()}}
+$("n1").onclick=()=>ren("name");$("n2").onclick=()=>ren("tname");
+// ---- shooting stars: tap one to make a wish ----
+function wish(){act(()=>{S.joy+=8;S.tj+=8;SFX.wish();wig("rock","wig");wig("treeC","sway");const w=pick(WISH);say(w[0],w[1])})}
+function spawnStar(){const o=document.createElementNS(NS,"g"),i=document.createElementNS(NS,"g");
+  o.setAttribute("transform",`translate(${230+Math.random()*160} ${8+Math.random()*50})`);i.setAttribute("class","ss");
+  i.innerHTML='<line x1="0" y1="0" x2="34" y2="-12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle r="20" cx="8" cy="-3" fill="transparent"/>';
+  i.onclick=()=>{o.remove();wish()};i.addEventListener("animationend",()=>o.remove());o.appendChild(i);$("sky2").appendChild(o)}
+function starLoop(){setTimeout(()=>{if(per!=="day"&&!document.hidden)spawnStar();starLoop()},14000+Math.random()*26000)}
+// ---- start ----
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+scene();decay();render();save();
+if(first){say("r","Hi! I'm "+S.name+". It's spelled like that, and pronounced 'nice'.");bt=setTimeout(()=>say("t","Hello. I'm "+S.tname+". I've been here a while."),3200)}else banter();
+if(per!=="day")setTimeout(spawnStar,4000);starLoop();
+setInterval(()=>{if(asleep)return;decay();save();render();scene()},30000);
+setInterval(()=>{if(!asleep&&!document.hidden&&Date.now()-lastAct>60000){lastAct=Date.now();banter()}},75000);
+</script>
+</body>
+</html>

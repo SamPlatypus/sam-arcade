@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#222034">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Pixel Draw — an offline pixel-art editor for your phone.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pixel Draw">
+  <meta name="format-detection" content="telephone=no">
+  <title>Pixel Draw</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div id="app" data-tool="pencil">
+    <!-- Top bar: document-level actions -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-mark" aria-hidden="true"></span>
+        <span class="brand-text" data-ptext="PIXEL DRAW" data-scale="2"></span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-size" id="btn-resize" title="Canvas size" aria-label="Canvas size">
+          <span id="size-label"></span>
+        </button>
+        <button class="btn icon-btn" id="btn-grid" aria-pressed="true" title="Grid (#)" aria-label="Show grid"><i data-icon="grid"></i></button>
+        <button class="btn icon-btn" id="btn-clear" title="Clear canvas" aria-label="Clear canvas"><i data-icon="trash"></i></button>
+        <button class="btn icon-btn" id="btn-export" title="Export PNG (Ctrl+S)" aria-label="Export PNG"><i data-icon="export"></i></button>
+        <button class="btn icon-btn" id="btn-help" title="Help" aria-label="Help and gestures"><i data-icon="help"></i></button>
+      </div>
+    </header>
+
+    <!-- Drawing stage -->
+    <main class="stage" id="stage">
+      <canvas id="canvas" role="img" aria-label="Pixel canvas"></canvas>
+      <div class="hud hud-pos" id="hud-pos" aria-hidden="true" hidden></div>
+      <button class="hud hud-zoom" id="btn-zoom" title="Fit to screen (0)" aria-label="Fit canvas to screen">
+        <i data-icon="fit"></i><span id="zoom-label"></span>
+      </button>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+        <span class="toast-msg"></span><button class="toast-action" hidden></button>
+      </div>
+    </main>
+
+    <!-- Contextual options for the active tool -->
+    <section class="opts" id="tool-options" aria-label="Tool options">
+      <div class="opt-group" data-for="pencil eraser">
+        <span class="opt-label opt-label-wide">Size</span>
+        <div class="seg seg-size" role="radiogroup" aria-label="Brush size" id="opt-size">
+          <button role="radio" data-size="1" aria-checked="true" aria-label="Brush size 1" title="1 px brush ( [ / ] )"><i style="--n:1"></i></button>
+          <button role="radio" data-size="2" aria-checked="false" aria-label="Brush size 2" title="2 px brush"><i style="--n:2"></i></button>
+          <button role="radio" data-size="3" aria-checked="false" aria-label="Brush size 3" title="3 px brush"><i style="--n:3"></i></button>
+          <button role="radio" data-size="4" aria-checked="false" aria-label="Brush size 4" title="4 px brush"><i style="--n:4"></i></button>
+        </div>
+      </div>
+      <div class="opt-group" data-for="fill">
+        <span class="opt-label">Mode</span>
+        <div class="seg" role="radiogroup" aria-label="Fill mode" id="opt-fill">
+          <button role="radio" data-fill="area" aria-checked="true" title="Fill the connected area">Area</button>
+          <button role="radio" data-fill="all" aria-checked="false" title="Replace this color everywhere">All</button>
+        </div>
+      </div>
+      <div class="opt-group" data-for="pencil eraser fill">
+        <span class="opt-label opt-label-wide">Mirror</span>
+        <button class="opt-toggle" id="opt-mirror-x" aria-pressed="false" title="Mirror left/right" aria-label="Mirror left and right"><i data-icon="mirrorX"></i></button>
+        <button class="opt-toggle" id="opt-mirror-y" aria-pressed="false" title="Mirror top/bottom" aria-label="Mirror top and bottom"><i data-icon="mirrorY"></i></button>
+      </div>
+      <div class="opt-group" data-for="pencil eraser">
+        <button class="opt-toggle opt-wide" id="opt-perfect" aria-pressed="true" title="Pixel-perfect lines: removes doubled corner pixels from 1px strokes">
+          <i data-icon="perfect"></i><span>Perfect</span>
+        </button>
+      </div>
+      <div class="opt-hint" data-for="picker">Tap a pixel to sample its color</div>
+    </section>
+
+    <!-- Colors -->
+    <section class="palette-bar" aria-label="Colors">
+      <button class="color-well" id="color-well" title="Edit color" aria-label="Current color. Open color editor"><span></span></button>
+      <div class="swatch-scroller" id="swatch-scroller">
+        <div class="swatches swatches-recent" id="recent-swatches" role="listbox" aria-label="Recent colors"></div>
+        <div class="swatches" id="palette-swatches" role="listbox" aria-label="Palette"></div>
+      </div>
+      <button class="btn icon-btn" id="btn-palette" title="Palettes" aria-label="Palettes and color editor"><i data-icon="palette"></i></button>
+    </section>
+
+    <!-- Tools -->
+    <nav class="toolbar" aria-label="Tools">
+      <div class="tools" role="radiogroup" aria-label="Drawing tool">
+        <button class="tool" data-tool="pencil" role="radio" aria-checked="true" title="Pencil (B)"><i data-icon="pencil"></i><span>Pencil</span></button>
+        <button class="tool" data-tool="eraser" role="radio" aria-checked="false" title="Eraser (E)"><i data-icon="eraser"></i><span>Eraser</span></button>
+        <button class="tool" data-tool="fill" role="radio" aria-checked="false" title="Fill (G)"><i data-icon="fill"></i><span>Fill</span></button>
+        <button class="tool" data-tool="picker" role="radio" aria-checked="false" title="Color picker (I)"><i data-icon="picker"></i><span>Pick</span></button>
+      </div>
+      <div class="history-btns">
+        <button class="tool" id="btn-undo" title="Undo (Ctrl+Z) · two-finger tap" aria-label="Undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
+        <button class="tool" id="btn-redo" title="Redo (Ctrl+Shift+Z) · three-finger tap" aria-label="Redo" disabled><i data-icon="redo"></i><span>Redo</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===== Dialogs ===== -->
+
+  <dialog class="sheet-dialog" id="dlg-color" aria-labelledby="color-title">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2 id="color-title" data-ptext="COLORS"></h2>
+        <button class="btn icon-btn" data-close aria-label="Done"><i data-icon="check"></i></button>
+      </header>
+      <div class="sheet-body">
+        <div class="tabs" role="tablist" aria-label="Palettes" id="palette-tabs"></div>
+        <div class="palette-grid" id="palette-grid" role="listbox" aria-label="Palette colors"></div>
+        <div class="custom-actions" id="custom-actions">
+          <button class="btn btn-small" id="btn-custom-add"><i data-icon="plus"></i>Add current</button>
+          <button class="btn btn-small" id="btn-custom-remove"><i data-icon="minus"></i>Remove</button>
+        </div>
+        <h3 class="sub" data-ptext="EDIT COLOR" data-scale="1"></h3>
+        <div class="picker">
+          <canvas id="sv-canvas" aria-label="Saturation and brightness"></canvas>
+          <canvas id="hue-canvas" aria-label="Hue"></canvas>
+        </div>
+        <div class="color-row">
+          <div class="compare" title="Before / after">
+            <button id="color-old" aria-label="Revert to previous color"></button><span id="color-new"></span>
+          </div>
+          <label class="hex-field">
+            <span>#</span>
+            <input id="hex-input" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Hex color">
+          </label>
+          <button class="btn btn-small" id="btn-save-custom" title="Save to Custom palette"><i data-icon="plus"></i>Save</button>
+        </div>
+        <h3 class="sub" data-ptext="RECENT" data-scale="1"></h3>
+        <div class="swatch-row" id="recent-row"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet-dialog" id="dlg-resize" aria-labelledby="resize-title">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2 id="resize-title" data-ptext="CANVAS SIZE"></h2>
+        <button class="btn icon-btn" data-close aria-label="Close"><i data-icon="close"></i></button>
+      </header>
+      <div class="sheet-body">
+        <div class="chips" id="rs-presets" aria-label="Presets"></div>
+        <div class="dims">
+          <div class="stepper">
+            <label for="rs-w">W</label>
+            <button class="btn step" data-step="w" data-dir="-1" aria-label="Decrease width"><i data-icon="minus"></i></button>
+            <input id="rs-w" type="number" inputmode="numeric" min="1" max="256">
+            <button class="btn step" data-step="w" data-dir="1" aria-label="Increase width"><i data-icon="plus"></i></button>
+          </div>
+          <button class="btn icon-btn toggle" id="rs-lock" aria-pressed="false" title="Lock aspect ratio" aria-label="Lock aspect ratio"><i data-icon="lock"></i></button>
+          <div class="stepper">
+            <label for="rs-h">H</label>
+            <button class="btn step" data-step="h" data-dir="-1" aria-label="Decrease height"><i data-icon="minus"></i></button>
+            <input id="rs-h" type="number" inputmode="numeric" min="1" max="256">
+            <button class="btn step" data-step="h" data-dir="1" aria-label="Increase height"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Existing art</span>
+          <div class="seg seg-wide" role="radiogroup" id="rs-mode">
+            <button role="radio" data-mode="anchor" aria-checked="true">Crop / extend</button>
+            <button role="radio" data-mode="scale" aria-checked="false">Scale</button>
+          </div>
+        </div>
+        <div class="field" id="rs-anchor-field">
+          <span class="label">Anchor</span>
+          <div class="anchor-grid" id="rs-anchor" role="radiogroup" aria-label="Anchor"></div>
+        </div>
+        <p class="note" id="rs-note"></p>
+      </div>
+      <footer class="sheet-foot">
+        <button class="btn" data-close>Cancel</button>
+        <button class="btn btn-primary" id="rs-apply">Apply</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="sheet-dialog" id="dlg-export" aria-labelledby="export-title">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2 id="export-title" data-ptext="EXPORT PNG"></h2>
+        <button class="btn icon-btn" data-close aria-label="Close"><i data-icon="close"></i></button>
+      </header>
+      <div class="sheet-body">
+        <div class="export-preview"><img id="ex-preview" alt="Export preview"></div>
+        <div class="field">
+          <span class="label">Scale</span>
+          <div class="chips" id="ex-scales" role="radiogroup" aria-label="Scale"></div>
+        </div>
+        <div class="field">
+          <span class="label">Background</span>
+          <div class="seg seg-wide" role="radiogroup" id="ex-bg">
+            <button role="radio" data-bg="none" aria-checked="true">Clear</button>
+            <button role="radio" data-bg="#ffffff" aria-checked="false">White</button>
+            <button role="radio" data-bg="#000000" aria-checked="false">Black</button>
+          </div>
+        </div>
+        <label class="field">
+          <span class="label">File name</span>
+          <span class="filename"><input id="ex-name" autocomplete="off" autocapitalize="off" spellcheck="false"><span>.png</span></span>
+        </label>
+        <p class="note" id="ex-info"></p>
+      </div>
+      <footer class="sheet-foot">
+        <button class="btn" id="ex-share" hidden><i data-icon="share"></i>Share</button>
+        <button class="btn btn-primary" id="ex-save"><i data-icon="export"></i>Save PNG</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="sheet-dialog" id="dlg-help" aria-labelledby="help-title">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2 id="help-title" data-ptext="HOW TO"></h2>
+        <button class="btn icon-btn" data-close aria-label="Close"><i data-icon="close"></i></button>
+      </header>
+      <div class="sheet-body help">
+        <ul class="gestures">
+          <li><b>Tap</b><span>Place a pixel</span></li>
+          <li><b>Drag</b><span>Draw a line</span></li>
+          <li><b>Pinch</b><span>Zoom and move</span></li>
+          <li><b>2-finger tap</b><span>Undo</span></li>
+          <li><b>3-finger tap</b><span>Redo</span></li>
+          <li><b>Zoom chip</b><span>Fit canvas to screen</span></li>
+        </ul>
+        <h3 class="sub" data-ptext="KEYBOARD" data-scale="1"></h3>
+        <ul class="keys">
+          <li><kbd>B</kbd> Pencil</li><li><kbd>E</kbd> Eraser</li>
+          <li><kbd>G</kbd> Fill</li><li><kbd>I</kbd> Pick</li>
+          <li><kbd>[</kbd> <kbd>]</kbd> Size</li><li><kbd>#</kbd> Grid</li>
+          <li><kbd>Ctrl Z</kbd> Undo</li><li><kbd>Ctrl ⇧ Z</kbd> Redo</li>
+          <li><kbd>+</kbd> <kbd>-</kbd> Zoom</li><li><kbd>0</kbd> Fit</li>
+          <li><kbd>Space</kbd> Pan</li><li><kbd>Ctrl S</kbd> Export</li>
+        </ul>
+        <p class="note">Right-click erases. Mouse wheel zooms. Your drawing saves automatically on this device.</p>
+        <div class="install-box" id="install-box"></div>
+        <p class="note status-line" id="offline-status"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet-dialog sheet-small" id="dlg-confirm" aria-labelledby="confirm-title">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2 id="confirm-title"></h2>
+      </header>
+      <div class="sheet-body"><p id="confirm-msg"></p></div>
+      <footer class="sheet-foot">
+        <button class="btn" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-danger" id="confirm-ok">OK</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <noscript><p class="noscript">Pixel Draw needs JavaScript to run.</p></noscript>
+</body>
+</html>

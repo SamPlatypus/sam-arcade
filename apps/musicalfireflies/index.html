@@ -1,0 +1,1627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Musical Fireflies</title>
+<style id="ft-sheet">
+/* Layout: one full-screen night sky canvas; a single compact bubble tray floats bottom-centre and folds into three dots. */
+:root {
+  --night: #070a14;
+  --tray: rgba(15, 20, 37, 0.92);
+  --ink: #ebe8f4;
+  --ink-dim: #9ea3bb;
+  --glow: #f1d98c;
+  --glow-soft: rgba(241, 217, 140, 0.16);
+  --glow-edge: rgba(241, 217, 140, 0.5);
+  --line: rgba(235, 232, 244, 0.13);
+  --font-ui: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--night);
+  color: var(--ink);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#ft {
+  font-family: var(--font-ui);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#ft-sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  background: var(--night);
+}
+.tray {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: min(340px, calc(100vw - 20px));
+  max-height: calc(100% - 24px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 14px 12px;
+  display: grid;
+  gap: 4px;
+  background: var(--tray);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+.tray.folded {
+  transform: translateX(-50%) translateY(18%) scale(0.12);
+  opacity: 0;
+  pointer-events: none;
+}
+.tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+.tray h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--glow);
+  line-height: 1.15;
+}
+.hint {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.srow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.srow label { color: var(--ink); font-weight: 550; }
+.srow output {
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  text-align: right;
+}
+.srow input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--glow);
+  height: 26px;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-dim);
+  margin: -6px 48px 0 72px;
+}
+.lab {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chip {
+  font: inherit;
+  font-size: 12.5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.chip[aria-checked="true"] {
+  background: var(--glow-soft);
+  border-color: var(--glow-edge);
+  color: var(--ink);
+}
+.pill {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glow-edge);
+  background: var(--glow-soft);
+  color: var(--glow);
+  cursor: pointer;
+}
+.pill.off {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  opacity: 0.55;
+}
+.pill.quiet {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.foot .pill:last-child { flex: 1; }
+.sig {
+  margin: 6px 0 0;
+  font-size: 11px;
+  text-align: center;
+  color: var(--ink-dim);
+  opacity: 0.7;
+  letter-spacing: 0.02em;
+}
+.welcome {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(16% + env(safe-area-inset-top, 0px));
+  padding: 0 16px;
+  text-align: center;
+  pointer-events: none;
+  color: var(--glow);
+  opacity: 0.8;
+  transition: opacity 1.4s ease;
+}
+.welcome.gone { opacity: 0; }
+.welcome small {
+  display: block;
+  font-size: 16px;
+  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.welcome .adult {
+  display: block;
+  margin-top: 10px;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  color: var(--ink-dim);
+  opacity: 0.85;
+}
+.welcome strong {
+  display: block;
+  font-size: 31px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.dots {
+  position: fixed;
+  left: 50%;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: 72px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease 0.15s;
+}
+.dots.show { opacity: 0.75; pointer-events: auto; }
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.6;
+}
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+#ft [hidden] { display: none !important; }
+.mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  margin: 4px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.mode button {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.mode button[aria-checked="true"] {
+  background: var(--glow-soft);
+  color: var(--glow);
+  box-shadow: inset 0 0 0 1px var(--glow-edge);
+}
+.learnbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.learnbar.show { opacity: 1; pointer-events: auto; }
+.learnbar .pill {
+  min-height: 32px;
+  font-size: 13px;
+  padding: 0 15px;
+  background: rgba(15, 20, 37, 0.55);
+}
+.learnbar .pill.quiet { color: var(--ink-dim); }
+.lyric {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(54px + env(safe-area-inset-top, 0px));
+  padding: 0 16px;
+  text-align: center;
+  font-size: 19px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: var(--ink-dim);
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.lyric.show { opacity: 0.92; }
+.lyric span { transition: color 0.25s ease, text-shadow 0.25s ease; }
+.lyric span.now {
+  color: var(--glow);
+  text-shadow: 0 0 12px rgba(241, 217, 140, 0.45);
+}
+.card {
+  position: fixed;
+  left: 50%;
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 12px 14px;
+  text-align: center;
+  background: var(--tray);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.card.show { opacity: 1; pointer-events: auto; }
+.card p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+.card .chips { margin-bottom: 12px; }
+/* Song lists sit in a tidy two-column grid, in the menu and on the end card. */
+#ft-song, #ft-card-songs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+#ft-song .chip, #ft-card-songs .chip { padding: 2px 6px; }
+.card .row { display: flex; gap: 8px; }
+.card .pill { flex: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tray, .tray.folded { transition: opacity 0.3s ease; }
+  .tray.folded { transform: translateX(-50%); }
+}
+</style>
+</head>
+<body>
+
+<div id="ft">
+  <canvas id="ft-sky" aria-label="Fireflies. Tap to play notes."></canvas>
+  <div id="ft-welcome" class="welcome" aria-hidden="true"><small>Welcome to</small><strong>Musical Fireflies</strong><span class="adult">Not intended for use by children</span></div>
+
+  <div id="ft-bar" class="learnbar" aria-hidden="true">
+    <button id="ft-again" class="pill quiet" type="button">Again</button>
+    <button id="ft-words" class="pill" type="button" aria-pressed="true">Words</button>
+  </div>
+  <div id="ft-lyric" class="lyric" aria-live="off"></div>
+  <div id="ft-card" class="card" aria-hidden="true">
+    <p id="ft-card-title">Pick a song</p>
+    <div class="chips" id="ft-card-songs" role="radiogroup" aria-labelledby="ft-card-title"></div>
+    <div class="row">
+      <button id="ft-tofree" class="pill quiet" type="button">Free play</button>
+    </div>
+  </div>
+
+  <section id="ft-tray" class="tray" aria-label="Settings">
+    <header class="tray-head">
+      <div>
+        <h1>Musical Fireflies</h1>
+        <p class="hint" id="ft-hint">Tap anywhere to play</p>
+      </div>
+      <button id="ft-sound" class="pill" type="button" aria-pressed="true">Sound</button>
+    </header>
+
+    <div class="mode" role="radiogroup" aria-label="Mode">
+      <button id="ft-mode-free" type="button" role="radio" aria-checked="true">Free play</button>
+      <button id="ft-mode-learn" type="button" role="radio" aria-checked="false">Learn</button>
+    </div>
+
+    <div class="srow free-only"><label for="ft-count">Fireflies</label><input type="range" id="ft-count" min="10" max="120" step="1" value="60"><output id="ft-count-out" for="ft-count">60</output></div>
+
+    <div class="srow free-only"><label for="ft-chaos">Chaos</label><input type="range" id="ft-chaos" min="0" max="100" step="5" value="0"><output id="ft-chaos-out" for="ft-chaos">None</output></div>
+    <div class="ends free-only"><span>Notes fit</span><span>All notes</span></div>
+
+    <div class="srow"><label for="ft-vol">Volume</label><input type="range" id="ft-vol" min="0" max="100" step="1" value="60"><output id="ft-vol-out" for="ft-vol">60</output></div>
+
+    <div class="lab free-only" id="ft-scale-lab">Scale</div>
+    <div class="chips free-only" id="ft-scale" role="radiogroup" aria-labelledby="ft-scale-lab"></div>
+
+    <div class="lab learn-only" id="ft-song-lab" hidden>Song</div>
+    <div class="chips learn-only" id="ft-song" role="radiogroup" aria-labelledby="ft-song-lab" hidden></div>
+
+    <div class="lab" id="ft-style-lab">Sound style</div>
+    <div class="chips" id="ft-style" role="radiogroup" aria-labelledby="ft-style-lab"></div>
+
+    <div class="foot">
+      <button id="ft-save" class="pill quiet" type="button">Save app</button>
+      <button id="ft-play" class="pill" type="button">Play</button>
+    </div>
+    <p class="sig">by @SamAndNinjaCat</p>
+  </section>
+
+  <button id="ft-dots" class="dots" type="button" aria-label="Open menu"><i></i><i></i><i></i></button>
+</div>
+
+<script id="ft-script">
+(function () {
+  'use strict';
+
+  var root = document.getElementById('ft');
+  var PRISTINE = root.outerHTML;
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- Settings ----------
+  var KEY = 'fireflyTap.v2';
+  var SCALES = [
+    { id: 'desert', name: 'Desert', steps: [0, 1, 4, 5, 7, 8, 10] },   // Middle Eastern sound (phrygian dominant)
+    { id: 'japanese', name: 'Japanese', steps: [0, 2, 3, 7, 8] },      // hirajoshi
+    { id: 'blues', name: 'Blues', steps: [0, 3, 5, 6, 7, 10] },        // minor penta plus the blue note
+    { id: 'penta', name: 'Pentatonic', steps: [0, 2, 4, 7, 9] },
+    { id: 'minpenta', name: 'Minor penta', steps: [0, 3, 5, 7, 10] },
+    { id: 'major', name: 'Major', steps: [0, 2, 4, 5, 7, 9, 11] },
+    { id: 'minor', name: 'Minor', steps: [0, 2, 3, 5, 7, 8, 10] },
+    { id: 'dreamy', name: 'Dreamy', steps: [0, 2, 4, 6, 8, 10] }
+  ];
+  var STYLES = [
+    { id: 'owl', name: 'Owl' },
+    { id: 'frog', name: 'Frog' },
+    { id: 'cricket', name: 'Cricket' },
+    { id: 'beings', name: 'Little beings' },
+    { id: 'drum', name: 'Drum' },
+    { id: 'bell', name: 'Soft bell' },
+    { id: 'glass', name: 'Glass' },
+    { id: 'pluck', name: 'Pluck' },
+    { id: 'kalimba', name: 'Kalimba' },
+    { id: 'musicbox', name: 'Music box' },
+    { id: 'handpan', name: 'Handpan' }
+  ];
+  var S = { count: 60, chaos: 0, scale: 'desert', style: 'owl', volume: 60, sound: true, words: true, song: 'twinkle' };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      for (var k in S) if (k in saved && typeof saved[k] === typeof S[k]) S[k] = saved[k];
+    }
+  } catch (e) {}
+  S.count = Math.max(10, Math.min(120, S.count | 0));
+  if (S.style === 'pig') S.style = 'beings';
+  if (!STYLES.some(function (x) { return x.id === S.style; })) S.style = 'owl';
+  if (!SCALES.some(function (x) { return x.id === S.scale; })) S.scale = 'desert';
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  // ---------- Notes ----------
+  var BASE = 293.66; // D4
+  var SPAN = 24;     // two octaves of semitones
+  function allowedTones() {
+    var sc = SCALES[0];
+    for (var i = 0; i < SCALES.length; i++) if (SCALES[i].id === S.scale) sc = SCALES[i];
+    var out = [];
+    for (var o = 0; o <= SPAN; o += 12) {
+      for (var j = 0; j < sc.steps.length; j++) {
+        var t = o + sc.steps[j];
+        if (t <= SPAN) out.push(t);
+      }
+    }
+    return out;
+  }
+  var tones = allowedTones();
+  function snap(semi) {
+    var best = tones[0], bd = 99;
+    for (var i = 0; i < tones.length; i++) {
+      var d = Math.abs(tones[i] - semi);
+      if (d < bd) { bd = d; best = tones[i]; }
+    }
+    return best;
+  }
+  function pitchFor(f) {
+    if (f.fixed) return f.semi;
+    return (f.r < S.chaos / 100) ? f.raw : snap(f.raw);
+  }
+
+  // ---------- Learn songs ----------
+  // Public-domain melodies only. Each note is "semitone:beats:syllable", semitones above D4 (0 to 24).
+  // A syllable ending in "-" joins the next one ("=" joins and keeps the hyphen); "_" holds the previous syllable over a new note.
+  // "@140" changes the tempo from that point on.
+  var SONGS = [
+    { id: 'twinkle', name: 'Twinkle', title: 'Twinkle Twinkle Little Star', style: 'musicbox', bpm: 100, words: true, lines: [
+      '0:1:Twin- 0:1:kle 7:1:twin- 7:1:kle 9:1:lit- 9:1:tle 7:2:star,',
+      '5:1:How 5:1:I 4:1:won- 4:1:der 2:1:what 2:1:you 0:2:are.',
+      '7:1:Up 7:1:a- 5:1:bove 5:1:the 4:1:world 4:1:so 2:2:high,',
+      '7:1:Like 7:1:a 5:1:dia- 5:1:mond 4:1:in 4:1:the 2:2:sky.',
+      '0:1:Twin- 0:1:kle 7:1:twin- 7:1:kle 9:1:lit- 9:1:tle 7:2:star,',
+      '5:1:How 5:1:I 4:1:won- 4:1:der 2:1:what 2:1:you 0:2:are.'
+    ] },
+    { id: 'clementine', name: 'Clementine', title: 'Oh My Darling, Clementine', style: 'kalimba', bpm: 110, words: true, lines: [
+      '12:.75:Oh 12:.25:my 12:1:dar- 7:1:ling, 16:.75:oh 16:.25:my 16:1:dar- 12:1:ling,',
+      '12:.75:oh 16:.25:my 19:1.5:dar- 19:.5:ling 17:.5:Clem- 16:.5:en- 14:2:tine,',
+      '14:.75:you 16:.25:are 17:1:lost 17:1:and 16:.75:gone 14:.25:for- 16:1:ev- 12:1:er,',
+      '12:.75:dread- 16:.25:ful 14:1.5:sor- 7:.5:ry 11:.5:Clem- 14:.5:en- 12:2:tine.'
+    ] },
+    { id: 'range', name: 'Home on the Range', title: 'Home on the Range', style: 'bell', bpm: 130, words: true, lines: [
+      '7:1:Oh 7:1:give 12:2:me 14:1:a 16:2:home 12:1:where 11:1:the 9:1:buf- 17:1:fa- 17:1:lo 17:3:roam,',
+      '16:1:where 17:1:the 19:2:deer 12:1:and 12:1:the 12:1:an- 11:.5:te- 12:.5:lope 14:4:play,',
+      '7:1:where 7:1:sel- 12:2:dom 14:1:is 16:2:heard 12:1:a 11:1:dis- 9:1:cour- 17:1:a- 17:1:ging 17:3:word,',
+      '17:1:and 17:1:the 16:2:skies 14:1:are 12:2:not 11:1:cloud- 12:1:y 14:2:all 12:4:day.',
+      '19:3:Home, 17:2:home 16:1:on 14:1:the 16:4:range,',
+      '7:1:where 7:1:the 12:2:deer 12:1:and 12:1:the 12:1:an- 11:.5:te- 12:.5:lope 14:4:play,',
+      '7:1:where 7:1:sel- 12:2:dom 14:1:is 16:2:heard 12:1:a 11:1:dis- 9:1:cour- 17:1:a- 17:1:ging 17:3:word,',
+      '17:1:and 17:1:the 16:2:skies 14:1:are 12:2:not 11:1:cloud- 12:1:y 14:2:all 12:4:day.'
+    ] },
+    { id: 'shenandoah', name: 'Shenandoah', title: 'Shenandoah', style: 'glass', bpm: 66, words: true, lines: [
+      '7:1:Oh 12:.5:She- 12:.5:nan- 12:1.5:doah, 14:.5:I 16:.5:long 17:.5:to 21:.5:hear 19:1.5:you,',
+      '24:.5:A- 23:.5:_ 21:1.5:way 19:.5:you 21:.5:roll- 19:.5:ing 16:.5:ri- 19:1.5:ver.',
+      '19:1:Oh 21:.5:She- 21:.5:nan- 21:1.5:doah, 16:.5:I 19:.5:long 16:.5:to 14:.5:hear 12:1.5:you,',
+      "12:.5:A- 14:.5:_ 16:1.5:way, 14:.5:I'm 16:.75:bound 21:.25:a- 19:3:way,",
+      "12:.75:'cross 14:.25:the 16:1.5:wide 14:.5:Mis- 14:1:sou- 12:2:ri."
+    ] },
+    { id: 'matilda', name: 'Waltzing Matilda', title: 'Waltzing Matilda', style: 'handpan', bpm: 100, words: true, lines: [
+      '12:.5:Once 14:.5:a 16:1:jol- 16:1:ly 14:1:swag- 14:1:man 12:.5:camped 14:.5:by 16:.5:a 12:.5:bil- 9:.5:la- 11:.5:bong 12:1:_',
+      '7:1:Un- 12:.5:der 16:.5:the 19:1:shade 19:.5:of 19:.5:a 19:1:coo- 17:.5:li- 16:.5:bah 14:1:tree,',
+      '12:.5:And 14:.5:he 16:1:sang 16:.5:as 16:.5:he 14:1:watched 14:1:and 12:.5:wait- 14:.5:ed 16:.5:till 12:.5:his 9:.5:bil- 11:.5:ly 12:1:boiled,',
+      "7:1:Who'll 12:.5:come 16:.5:a= 19:1:waltz- 17:.5:ing 16:.5:Ma- 14:1:til- 14:.5:da 14:.5:with 12:2:me?",
+      '19:1:Waltz- 19:.5:ing 19:.5:Ma- 19:1:til- 16:1:da, 24:1:waltz- 24:.5:ing 24:.5:Ma- 23:1:til- 21:1:da,',
+      "19:1:You'll 19:.5:come 19:.5:a= 21:1:waltz- 19:.5:ing 19:.5:Ma- 19:1:til- 17:.5:da 16:.5:with 14:1:me,",
+      '12:.5:And 14:.5:he 16:1:sang 16:.5:as 16:.5:he 14:1:watched 14:1:and 12:.5:wait- 14:.5:ed 16:.5:till 12:.5:his 9:.5:bil- 11:.5:ly 12:1:boiled,',
+      "7:1:You'll 12:.5:come 16:.5:a= 19:1:waltz- 17:.5:ing 16:.5:Ma- 14:1:til- 14:.5:da 14:.5:with 12:2:me."
+    ] },
+    { id: 'mountain', name: 'Mountain King', title: 'In the Hall of the Mountain King', style: 'pluck', bpm: 100, words: false, lines: [
+      '0:.5 2:.5 3:.5 5:.5 7:.5 3:.5 7:1',
+      '6:.5 2:.5 6:1 5:.5 2:.5 5:1',
+      '0:.5 2:.5 3:.5 5:.5 7:.5 3:.5 7:.5 12:.5',
+      '10:.5 7:.5 3:.5 7:.5 10:2',
+      '@140 0:.5 2:.5 3:.5 5:.5 7:.5 3:.5 7:1',
+      '6:.5 2:.5 6:1 5:.5 2:.5 5:1',
+      '0:.5 2:.5 3:.5 5:.5 7:.5 3:.5 7:.5 12:.5',
+      '10:.5 7:.5 3:.5 7:.5 12:2'
+    ] }
+  ];
+  function parseSong(song) {
+    var bpm = song.bpm, notes = [], spansByLine = [];
+    for (var li = 0; li < song.lines.length; li++) {
+      var spans = [];
+      var toks = song.lines[li].trim().split(/\s+/);
+      for (var ti = 0; ti < toks.length; ti++) {
+        var tok = toks[ti];
+        if (tok.charAt(0) === '@') { bpm = +tok.slice(1); continue; }
+        var parts = tok.split(':');
+        var syl = parts.length > 2 ? parts.slice(2).join(':') : '';
+        var n = { semi: +parts[0], d: (+parts[1]) * 60 / bpm, line: li, span: -1 };
+        if (syl && syl !== '_') { spans.push(syl); n.span = spans.length - 1; }
+        else if (syl === '_') n.span = spans.length - 1;
+        notes.push(n);
+      }
+      spansByLine.push(spans);
+    }
+    var seen = {}, pitches = [];
+    for (var i = 0; i < notes.length; i++) {
+      if (!seen[notes[i].semi]) { seen[notes[i].semi] = 1; pitches.push(notes[i].semi); }
+    }
+    pitches.sort(function (a, b) { return a - b; });
+    song.notes = notes; song.spans = spansByLine; song.pitches = pitches;
+  }
+  for (var si = 0; si < SONGS.length; si++) parseSong(SONGS[si]);
+  if (!SONGS.some(function (x) { return x.id === S.song; })) S.song = SONGS[0].id;
+
+  // Learn state. Free play's settings in S are never touched by Learn.
+  var L = {
+    on: false, song: null, phase: '', style: 'owl',
+    idx: 0, resume: 0, demoI: 0, demoT: 0, demoNext: 0,
+    finT: 0, cueT: 0, gather: false, lineShown: -1, spanEls: []
+  };
+  function curStyle() { return L.on ? L.style : S.style; }
+
+  // ---------- Canvas & sprites ----------
+  var canvas = $('ft-sky');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, bg = null;
+  var DPR = window.devicePixelRatio || 1;
+  var Q = [Math.min(DPR, 2), Math.min(DPR, 1.5), 1, 0.75];
+  var q = 0;
+
+  var SPRITE = 80;
+  var sprites = [];
+  function hueFor(semi) { return Math.round((semi / SPAN) * 290); }
+  function buildSprites() {
+    for (var s = 0; s <= SPAN; s++) {
+      var c = document.createElement('canvas');
+      c.width = c.height = SPRITE;
+      var g = c.getContext('2d');
+      var h = hueFor(s);
+      var r = SPRITE / 2;
+      var grad = g.createRadialGradient(r, r, 0, r, r, r);
+      grad.addColorStop(0, 'hsla(' + h + ',70%,93%,1)');
+      grad.addColorStop(0.1, 'hsla(' + h + ',66%,78%,0.95)');
+      grad.addColorStop(0.32, 'hsla(' + h + ',58%,64%,0.32)');
+      grad.addColorStop(0.62, 'hsla(' + h + ',55%,58%,0.08)');
+      grad.addColorStop(1, 'hsla(' + h + ',55%,55%,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, SPRITE, SPRITE);
+      sprites.push(c);
+    }
+  }
+  buildSprites();
+
+  function applyQuality() {
+    var s = Q[q];
+    canvas.width = Math.max(1, Math.round(W * s));
+    canvas.height = Math.max(1, Math.round(H * s));
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0e1428');
+    bg.addColorStop(0.65, '#080c1a');
+    bg.addColorStop(1, '#05070f');
+  }
+  function resize() {
+    var nw = window.innerWidth, nh = window.innerHeight;
+    if (W && H) {
+      for (var i = 0; i < flies.length; i++) {
+        var f = flies[i];
+        f.x *= nw / W; f.y *= nh / H; f.hx *= nw / W; f.hy *= nh / H;
+      }
+      if (wanderer) { wanderer.x *= nw / W; wanderer.y *= nh / H; wanderer.tx *= nw / W; wanderer.ty *= nh / H; }
+    }
+    W = nw; H = nh;
+    applyQuality();
+    if (typeof measureCard === 'function' && card) { measureCard(); placeWelcome(); }
+  }
+
+  // ---------- Fireflies ----------
+  var flies = [];
+  function makeFly() {
+    var w = W || 340, h = H || 640;
+    var ha = Math.random() * 6.283, hs = 3 + Math.random() * 5;
+    var f = {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      hx: 0, hy: 0,                                   // home spot, drifts slowly
+      hvx: Math.cos(ha) * hs, hvy: Math.sin(ha) * hs,
+      vx: 0, vy: 0,
+      a: Math.random() * Math.PI * 2,
+      rad: 11 + Math.pow(Math.random(), 1.6) * 12,    // mostly small, a few big
+      b: 0.5 + Math.random() * 0.4,
+      tw: Math.random() * 6.28,
+      ts: 0.8 + Math.random() * 1.6,
+      flash: 0,
+      fade: 0,
+      hit: false,
+      raw: Math.floor(Math.random() * (SPAN + 1)),
+      r: Math.random(),
+      semi: 0
+    };
+    f.semi = pitchFor(f);
+    f.hx = f.x; f.hy = f.y;
+    return f;
+  }
+  function setCount(n) {
+    while (flies.length < n) flies.push(makeFly());
+    if (flies.length > n) flies.length = n;
+  }
+  function repitch() {
+    tones = allowedTones();
+    for (var i = 0; i < flies.length; i++) flies[i].semi = pitchFor(flies[i]);
+    if (wanderer) wanderer.semi = pitchFor(wanderer);
+  }
+
+  // Learn sky: only the song's exact pitches, 2 or 3 fireflies of each, bigger and slower,
+  // spread over a loose grid so the same colours don't start in one clump.
+  var TOP_PAD = 138, BOT_PAD = 76;
+  function learnTop() { return Math.min(TOP_PAD, H * 0.24); }
+  function buildLearnSky(song) {
+    var per = song.pitches.length <= 6 ? 3 : 2;
+    var list = [];
+    for (var p = 0; p < song.pitches.length; p++) for (var k = 0; k < per; k++) list.push(song.pitches[p]);
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    var n = list.length;
+    var x0 = EDGE + 16, x1 = W - EDGE - 16, y0 = learnTop(), y1 = H - BOT_PAD;
+    var aw = Math.max(60, x1 - x0), ah = Math.max(60, y1 - y0);
+    var cols = Math.max(1, Math.round(Math.sqrt(n * aw / ah)));
+    var rows = Math.ceil(n / cols);
+    var cw = aw / cols, ch = ah / rows;
+    var out = [];
+    for (var m = 0; m < n; m++) {
+      var cx = x0 + (m % cols + 0.5) * cw + (Math.random() - 0.5) * cw * 0.5;
+      var cy = y0 + (Math.floor(m / cols) + 0.5) * ch + (Math.random() - 0.5) * ch * 0.5;
+      var ha = Math.random() * 6.283, hs = 1.5 + Math.random() * 2;
+      out.push({
+        x: cx, y: cy, hx: cx, hy: cy,
+        hvx: Math.cos(ha) * hs, hvy: Math.sin(ha) * hs,
+        vx: 0, vy: 0, a: Math.random() * 6.283,
+        rad: 22 + Math.random() * 5,
+        b: 0.78 + Math.random() * 0.12,
+        tw: Math.random() * 6.28, ts: 0.6 + Math.random() * 0.9,
+        flash: 0, fade: 0, hit: false,
+        raw: list[m], r: 1, semi: list[m], fixed: true, wm: 0.45, ox: 0, oy: 0
+      });
+    }
+    return out;
+  }
+
+  var WANDER = reduceMotion ? 6 : 16;
+  var HOME = 0.35;                     // pull back toward each firefly's home spot
+  var RIPPLE_R = 190;                  // how far the small ripple travels (CSS px)
+  var RIPPLE_SPEED = 380;
+  var PUSH = reduceMotion ? 45 : 120;
+  var EDGE = 28;                       // soft edge zone that turns fireflies back inward
+  var ripples = [];
+
+  function addRipple(x, y) {
+    ripples.push({ x: x, y: y, r: 0, prev: 0 });
+    if (ripples.length > 6) ripples.shift();
+  }
+
+  function ripplePush(f) {
+    for (var k = 0; k < ripples.length; k++) {
+      var p = ripples[k];
+      var dx = f.x - p.x, dy = f.y - p.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d > p.prev && d <= p.r && d < RIPPLE_R) {
+        if (d < 0.5) { var ang = Math.random() * 6.283; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+        var push = PUSH * (L.on ? 0.5 : 1) * (1 - d / RIPPLE_R);
+        f.vx += (dx / d) * push;
+        f.vy += (dy / d) * push;
+        if (!f.hit && !L.on) f.fade = Math.min(f.fade, 0.45 + 0.55 * (d / RIPPLE_R));
+      }
+    }
+  }
+
+  // ---------- The wanderer (ambient regular) ----------
+  // Every so often one firefly takes a long slow path across the whole screen.
+  // The sync pulse below is visual only: no sound.
+  var wanderer = null;
+  var playTime = 0;
+  var nextWander = 35 + Math.random() * 40;
+  function spawnWanderer() {
+    var side = Math.floor(Math.random() * 4);
+    var w = W, h = H, x, y, tx, ty;
+    if (side === 0) { x = -10; y = h * (0.15 + Math.random() * 0.7); tx = w + 30; ty = h * (0.15 + Math.random() * 0.7); }
+    else if (side === 1) { x = w + 10; y = h * (0.15 + Math.random() * 0.7); tx = -30; ty = h * (0.15 + Math.random() * 0.7); }
+    else if (side === 2) { x = w * (0.15 + Math.random() * 0.7); y = -10; tx = w * (0.15 + Math.random() * 0.7); ty = h + 30; }
+    else { x = w * (0.15 + Math.random() * 0.7); y = h + 10; tx = w * (0.15 + Math.random() * 0.7); ty = -30; }
+    wanderer = {
+      x: x, y: y, tx: tx, ty: ty, vx: 0, vy: 0,
+      a: 0, rad: 21, b: 0.9, tw: 0, ts: 1.1,
+      flash: 0, fade: 0, hit: false,
+      raw: Math.floor(Math.random() * (SPAN + 1)), r: Math.random(), semi: 0,
+      sway: Math.random() * 6.28
+    };
+    wanderer.semi = pitchFor(wanderer);
+  }
+  function updateWanderer(dt) {
+    var f = wanderer;
+    f.sway += dt * 0.5;
+    var dx = f.tx - f.x, dy = f.ty - f.y;
+    var d = Math.sqrt(dx * dx + dy * dy) || 1;
+    var speed = reduceMotion ? 14 : 22;
+    // aim at the far side with a gentle sideways sway
+    var nx = dx / d, ny = dy / d;
+    var sw = Math.sin(f.sway) * 0.45;
+    var desX = (nx - ny * sw) * speed, desY = (ny + nx * sw) * speed;
+    f.vx += (desX - f.vx) * 0.9 * dt;
+    f.vy += (desY - f.vy) * 0.9 * dt;
+    ripplePush(f);
+    f.vx *= Math.exp(-0.6 * dt); f.vy *= Math.exp(-0.6 * dt);
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    f.flash *= Math.exp(-1.9 * dt);
+    if (f.fade < 1) f.fade = Math.min(1, f.fade + dt * 0.4);
+    if (f.fade >= 1) f.hit = false;
+    f.tw += f.ts * dt;
+    var out = f.x < -40 || f.x > W + 40 || f.y < -40 || f.y > H + 40;
+    if (d < 25 || (out && f.fade >= 1)) {
+      wanderer = null;
+      nextWander = playTime + 45 + Math.random() * 50;
+    }
+  }
+
+  // ---------- The sync pulse (rare special) ----------
+  // About every 8 to 12 minutes, all the fireflies ease into one shared slow pulse,
+  // like real synchronous fireflies, then drift back out of step.
+  var SYNC_DUR = 10;
+  var nextSync = (8 + Math.random() * 4) * 60;
+  var syncT = -1;
+  function syncLevel() {
+    if (syncT < 0) return 0;
+    var t = syncT;
+    var e;
+    if (t < 2.5) e = t / 2.5;
+    else if (t > SYNC_DUR - 3) e = Math.max(0, (SYNC_DUR - t) / 3);
+    else e = 1;
+    return e * e * (3 - 2 * e);
+  }
+  function syncPulse() {
+    var p = 0.5 + 0.5 * Math.sin(syncT * Math.PI - Math.PI / 2); // one pulse every 2 s
+    return 0.15 + 0.95 * p * p * p;
+  }
+
+  function update(dt) {
+    playTime += dt;
+    var damp = Math.exp(-1.7 * dt);
+    for (var j = ripples.length - 1; j >= 0; j--) {
+      var rp = ripples[j];
+      rp.prev = rp.r;
+      rp.r += RIPPLE_SPEED * dt;
+      if (rp.prev > RIPPLE_R) ripples.splice(j, 1);
+    }
+    var hm = EDGE + 10;
+    var ending = L.on && (L.phase === 'finish' || L.phase === 'done') && cardTopY > 0;
+    var hTop = L.on ? learnTop() : hm;
+    var hBot = !L.on ? H - hm : ending ? Math.max(hTop + 60, cardTopY - 24) : H - BOT_PAD + 10;
+    var gx = W / 2, gy = ending ? (hTop + hBot) / 2 : H * 0.46;
+    for (var i = 0; i < flies.length; i++) {
+      var f = flies[i];
+      // home spot drifts slowly and bounces inside the screen
+      f.hx += f.hvx * dt; f.hy += f.hvy * dt;
+      if (f.hx < hm) { f.hx = hm; f.hvx = Math.abs(f.hvx); }
+      else if (f.hx > W - hm) { f.hx = W - hm; f.hvx = -Math.abs(f.hvx); }
+      if (f.hy < hTop) { f.hy = hTop; f.hvy = Math.abs(f.hvy); }
+      else if (f.hy > hBot) { f.hy = hBot; f.hvy = -Math.abs(f.hvy); }
+
+      f.a += (Math.random() - 0.5) * 1.6 * dt;
+      var wm = f.wm || 1;
+      f.vx += Math.cos(f.a) * WANDER * wm * dt + (f.hx - f.x) * HOME * dt;
+      f.vy += Math.sin(f.a) * WANDER * wm * dt + (f.hy - f.y) * HOME * dt;
+      if (L.gather) {
+        // finish moment: everyone drifts in close for a moment
+        f.vx += (gx + f.ox - f.x) * 1.2 * dt;
+        f.vy += (gy + f.oy - f.y) * 1.2 * dt;
+      }
+
+      ripplePush(f);
+
+      // soft edges: the closer to the edge, the stronger the turn back inward
+      if (f.x < EDGE) f.vx += (EDGE - f.x) * 6 * dt;
+      else if (f.x > W - EDGE) f.vx -= (f.x - (W - EDGE)) * 6 * dt;
+      if (f.y < EDGE) f.vy += (EDGE - f.y) * 6 * dt;
+      else if (f.y > H - EDGE) f.vy -= (f.y - (H - EDGE)) * 6 * dt;
+      if (f.fade >= 1) f.hit = false;
+      f.vx *= damp; f.vy *= damp;
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.x < 2) { f.x = 2; f.vx = Math.abs(f.vx) * 0.3; }
+      else if (f.x > W - 2) { f.x = W - 2; f.vx = -Math.abs(f.vx) * 0.3; }
+      if (f.y < 2) { f.y = 2; f.vy = Math.abs(f.vy) * 0.3; }
+      else if (f.y > H - 2) { f.y = H - 2; f.vy = -Math.abs(f.vy) * 0.3; }
+      f.flash *= Math.exp(-1.9 * dt);
+      if (f.fade < 1) f.fade = Math.min(1, f.fade + dt * 0.6);
+      f.tw += f.ts * dt;
+    }
+
+    if (!L.on) {
+      if (wanderer) updateWanderer(dt);
+      else if (playTime >= nextWander) spawnWanderer();
+
+      if (syncT >= 0) {
+        syncT += dt;
+        if (syncT >= SYNC_DUR) { syncT = -1; nextSync = playTime + (8 + Math.random() * 4) * 60; }
+      } else if (playTime >= nextSync) {
+        syncT = 0;
+      }
+    } else {
+      learnTick(dt);
+    }
+  }
+
+  function drawFly(f, sl, sp, tgt, g) {
+    var tw = 0.78 + 0.22 * Math.sin(f.tw);
+    if (sl > 0) tw = tw * (1 - sl) + sp * sl;
+    var alpha = f.b * tw * f.fade + f.flash * 0.75;
+    var s = f.rad * (1 + f.flash * 0.9);
+    if (tgt >= 0) {
+      if (f.semi === tgt) {
+        // the next note: a slow, gentle breathing glow
+        var hs = s * (2.4 + 0.5 * g);
+        ctx.globalAlpha = (0.24 + 0.32 * g) * f.fade;
+        ctx.drawImage(sprites[f.semi], f.x - hs, f.y - hs, hs * 2, hs * 2);
+        alpha = Math.max(alpha, (0.8 + 0.2 * g) * f.fade);
+      } else {
+        alpha *= 0.5;
+      }
+    }
+    if (alpha > 1) alpha = 1;
+    if (alpha < 0.01) return;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprites[f.semi], f.x - s, f.y - s, s * 2, s * 2);
+  }
+
+  function draw() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    if (!reduceMotion && ripples.length) {
+      ctx.lineWidth = 1.5;
+      for (var j = 0; j < ripples.length; j++) {
+        var rp = ripples[j];
+        var a = 0.16 * (1 - Math.min(1, rp.r / RIPPLE_R));
+        if (a <= 0.005) continue;
+        ctx.strokeStyle = 'rgba(225,230,255,' + a.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    var sl = syncLevel();
+    var sp = sl > 0 ? syncPulse() : 0;
+    var tgt = (L.on && L.phase === 'play' && !trayOpen) ? L.song.notes[L.idx].semi : -1;
+    var g = 0.5 + 0.5 * Math.sin(L.cueT * 2.6);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < flies.length; i++) drawFly(flies[i], sl, sp, tgt, g);
+    if (wanderer) drawFly(wanderer, sl, sp, -1, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- Quality ladder ----------
+  var qFrames = 0, qStart = 0, qLast = 0, bootT = 0;
+  function watchFps(now) {
+    if (!qStart) { qStart = now; qFrames = 0; return; }
+    qFrames++;
+    var el = now - qStart;
+    if (el < 2000) return;
+    var fps = qFrames * 1000 / el;
+    qStart = now; qFrames = 0;
+    if (now - bootT < 2500) return;
+    if (fps < 42 && q < Q.length - 1 && now - qLast > 2500) { q++; qLast = now; applyQuality(); }
+    else if (fps > 56 && q > 0 && now - qLast > 8000) { q--; qLast = now; applyQuality(); }
+  }
+
+  var raf = 0, last = 0;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.1) dt = 0.1;
+    watchFps(now);
+    update(dt);
+    draw();
+  }
+  function start() {
+    if (raf) return;
+    last = 0; qStart = 0;
+    if (!bootT) bootT = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop(); else start();
+  });
+
+  // ---------- Audio ----------
+  var ac = null, bus = null, master = null, voices = [], noiseBuf = null;
+  var MAX_LAYERS = 20;        // total sound layers ringing at once
+  var BUDGET_MAX = 8;         // fast-tap budget: notes in reserve
+  var BUDGET_RATE = 14;       // notes per second it refills at
+  var budget = BUDGET_MAX, budgetT = 0;
+
+  function volGain() { return S.sound ? Math.pow(S.volume / 100, 1.5) * 1.3 : 0; }
+
+  function buildAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    // Ask for a slightly bigger sound buffer (about 1/20 s) so a busy phone doesn't run dry and crackle.
+    try { ac = new AC({ latencyHint: 0.05 }); }
+    catch (e) { try { ac = new AC(); } catch (e2) { ac = null; return false; } }
+    voices = [];
+    master = ac.createGain();
+    master.gain.value = volGain();
+    var comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 4;
+    comp.attack.value = 0.004; comp.release.value = 0.25;
+    bus = ac.createGain();
+    bus.gain.value = 1;
+
+    // Light echo: two short crossed delays with a soft filter in the loop.
+    var send = ac.createGain(); send.gain.value = 0.28;
+    var dL = ac.createDelay(1), dR = ac.createDelay(1);
+    dL.delayTime.value = 0.137; dR.delayTime.value = 0.211;
+    var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    var fb1 = ac.createGain(), fb2 = ac.createGain();
+    fb1.gain.value = 0.55; fb2.gain.value = 0.55;
+    var wet = ac.createGain(); wet.gain.value = 0.7;
+    send.connect(dL);
+    dL.connect(lp); lp.connect(fb1); fb1.connect(dR);
+    dR.connect(fb2); fb2.connect(dL);
+    if (ac.createStereoPanner) {
+      var pL = ac.createStereoPanner(), pR = ac.createStereoPanner();
+      pL.pan.value = -0.5; pR.pan.value = 0.5;
+      dL.connect(pL); dR.connect(pR); pL.connect(wet); pR.connect(wet);
+    } else {
+      dL.connect(wet); dR.connect(wet);
+    }
+    wet.connect(comp);
+    bus.connect(comp);
+    bus.connect(send);
+    comp.connect(master); master.connect(ac.destination);
+
+    var n = Math.floor(ac.sampleRate * 0.08);
+    noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+    var nd = noiseBuf.getChannelData(0);
+    for (var i = 0; i < n; i++) nd[i] = Math.random() * 2 - 1;
+    return true;
+  }
+
+  // Called on every tap: a single status check, and a restart if the sound has stalled.
+  function ensureAudio() {
+    if (ac && ac.state === 'closed') ac = null;
+    if (!ac && !buildAudio()) return;
+    if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
+  }
+  function setVolume() {
+    if (!ac) return;
+    master.gain.setTargetAtTime(volGain(), ac.currentTime, 0.05);
+  }
+
+  function spend() {
+    var now = performance.now() / 1000;
+    if (budgetT) budget = Math.min(BUDGET_MAX, budget + (now - budgetT) * BUDGET_RATE);
+    budgetT = now;
+    if (budget < 1) return false;
+    budget -= 1;
+    return true;
+  }
+
+  // One simple tone with its own envelope.
+  function tone(type, freq, level, t, attack, decay, dest) {
+    var o = ac.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + decay + 0.05);
+    return o;
+  }
+
+  function voiceFor(st, f, t, pk, out) {
+    var srcs = [], dur;
+    if (st === 'frog') {
+      // ribbit: a buzzy low tone, rattled fast, in two quick pulses
+      dur = 0.36;
+      var ff = f / 2;
+      var fo = ac.createOscillator(); fo.type = 'sawtooth';
+      fo.frequency.setValueAtTime(ff * 0.94, t);
+      fo.frequency.linearRampToValueAtTime(ff * 1.04, t + 0.3);
+      var fbp = ac.createBiquadFilter(); fbp.type = 'bandpass';
+      fbp.frequency.value = Math.min(1400, 500 + ff); fbp.Q.value = 3;
+      var am = ac.createGain(); am.gain.value = 0.5;
+      var lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 32;
+      var depth = ac.createGain(); depth.gain.value = 0.5;
+      lfo.connect(depth); depth.connect(am.gain);
+      var fe = ac.createGain();
+      var fl = pk * 1.7;
+      fe.gain.setValueAtTime(0.0001, t);
+      fe.gain.exponentialRampToValueAtTime(fl, t + 0.012);
+      fe.gain.exponentialRampToValueAtTime(fl * 0.25, t + 0.1);
+      fe.gain.exponentialRampToValueAtTime(fl, t + 0.15);
+      fe.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      fo.connect(fbp); fbp.connect(am); am.connect(fe); fe.connect(out);
+      fo.start(t); fo.stop(t + dur + 0.05);
+      lfo.start(t); lfo.stop(t + dur + 0.05);
+      srcs.push(fo); srcs.push(lfo);
+    } else if (st === 'cricket') {
+      // chirp: three tiny high pulses
+      dur = 0.2;
+      var cf = Math.min(f * 4, 5000);
+      var co = ac.createOscillator(); co.type = 'sine'; co.frequency.value = cf;
+      var cg = ac.createGain();
+      var cl = pk * 0.45;
+      cg.gain.setValueAtTime(0.0001, t);
+      for (var p = 0; p < 3; p++) {
+        var pt = t + p * 0.048;
+        cg.gain.exponentialRampToValueAtTime(cl, pt + 0.006);
+        cg.gain.exponentialRampToValueAtTime(0.0001, pt + 0.03);
+        cg.gain.setValueAtTime(0.0001, pt + 0.04);
+      }
+      co.connect(cg); cg.connect(out);
+      co.start(t); co.stop(t + dur + 0.05);
+      srcs.push(co);
+    } else if (st === 'beings') {
+      // little beings: a nasal two-tone voice that drops in pitch (began life as a pig oink)
+      dur = 0.34;
+      var pf2 = f / 2;
+      var po = ac.createOscillator(); po.type = 'sawtooth';
+      po.frequency.setValueAtTime(pf2 * 1.18, t);
+      po.frequency.exponentialRampToValueAtTime(pf2 * 0.88, t + 0.26);
+      var pbp = ac.createBiquadFilter(); pbp.type = 'bandpass';
+      pbp.frequency.value = Math.max(600, Math.min(1800, pf2 * 3)); pbp.Q.value = 3.5;
+      var pe = ac.createGain();
+      var pl = pk * 1.6;
+      pe.gain.setValueAtTime(0.0001, t);
+      pe.gain.exponentialRampToValueAtTime(pl, t + 0.02);
+      pe.gain.setValueAtTime(pl, t + 0.12);
+      pe.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      po.connect(pbp); pbp.connect(pe); pe.connect(out);
+      po.start(t); po.stop(t + dur + 0.05);
+      srcs.push(po);
+    } else if (st === 'glass') {
+      dur = 2.0;
+      srcs.push(tone('sine', f, pk * 0.85, t, 0.02, dur, out));
+      srcs.push(tone('sine', f * 4.0, pk * 0.06, t, 0.02, 1.0, out));
+    } else if (st === 'pluck') {
+      dur = 1.0;
+      var pf = ac.createBiquadFilter();
+      pf.type = 'lowpass'; pf.Q.value = 1;
+      pf.frequency.setValueAtTime(2600, t);
+      pf.frequency.setTargetAtTime(f * 1.2, t + 0.005, 0.08);
+      pf.connect(out);
+      srcs.push(tone('sawtooth', f, pk * 0.55, t, 0.003, dur, pf));
+    } else if (st === 'kalimba') {
+      dur = 1.4;
+      srcs.push(tone('sine', f, pk * 1.0, t, 0.002, dur, out));
+      srcs.push(tone('sine', f * 5.9, pk * 0.12, t, 0.001, 0.07, out)); // the little metal "tink"
+    } else if (st === 'handpan') {
+      dur = 2.8;
+      var hf = f / 2;
+      srcs.push(tone('sine', hf, pk * 1.0, t, 0.008, dur, out));
+      srcs.push(tone('sine', hf * 2, pk * 0.32, t, 0.008, 1.5, out));
+      srcs.push(tone('sine', hf * 3, pk * 0.1, t, 0.008, 0.8, out));
+    } else if (st === 'drum') {
+      dur = 0.45;
+      var df = f / 2;
+      var o2 = ac.createOscillator(); o2.type = 'sine';
+      o2.frequency.setValueAtTime(df * 1.7, t);
+      o2.frequency.exponentialRampToValueAtTime(df, t + 0.05);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(pk * 1.4, t + 0.003);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o2.connect(g2); g2.connect(out);
+      o2.start(t); o2.stop(t + dur + 0.05);
+      srcs.push(o2);
+      var nz = ac.createBufferSource(); nz.buffer = noiseBuf;
+      var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8;
+      var ng = ac.createGain();
+      ng.gain.setValueAtTime(pk * 0.35, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      nz.connect(bp); bp.connect(ng); ng.connect(out);
+      nz.start(t); nz.stop(t + 0.08);
+      srcs.push(nz);
+    } else if (st === 'musicbox') {
+      dur = 1.3;
+      srcs.push(tone('sine', f * 2, pk * 0.7, t, 0.001, dur, out));
+      srcs.push(tone('sine', f * 6, pk * 0.06, t, 0.001, 0.25, out));
+    } else if (st === 'owl') {
+      dur = 0.85;
+      var of = f / 2;
+      for (var h = 0; h < 2; h++) {
+        var ht = t + h * 0.34;
+        var oo = ac.createOscillator(); oo.type = 'sine';
+        oo.frequency.setValueAtTime(of * 1.04, ht);
+        oo.frequency.exponentialRampToValueAtTime(of * 0.93, ht + 0.3);
+        var og = ac.createGain();
+        var lvl = pk * (h === 0 ? 0.9 : 1.1);
+        og.gain.setValueAtTime(0.0001, ht);
+        og.gain.exponentialRampToValueAtTime(lvl, ht + 0.06);
+        og.gain.setValueAtTime(lvl, ht + 0.16);
+        og.gain.exponentialRampToValueAtTime(0.0001, ht + 0.42);
+        oo.connect(og); og.connect(out);
+        oo.start(ht); oo.stop(ht + 0.45);
+        srcs.push(oo);
+      }
+    } else {
+      dur = 2.2;
+      srcs.push(tone('sine', f, pk, t, 0.006, dur, out));
+      srcs.push(tone('sine', f * 2, pk * 0.18, t, 0.006, 0.6, out));
+    }
+    return { srcs: srcs, dur: dur };
+  }
+
+  function playNote(semi, delay, vel) {
+    if (!ac || !S.sound) return;
+    if (!spend()) return;
+    var t = ac.currentTime + 0.01 + delay;
+    var f = BASE * Math.pow(2, semi / 12);
+    var out = ac.createGain();
+    out.gain.value = 1;
+    out.connect(bus);
+    var v = voiceFor(curStyle(), f, t, 0.17 * vel, out);
+
+    var now = ac.currentTime;
+    var layers = 0;
+    for (var i = voices.length - 1; i >= 0; i--) {
+      if (voices[i].end < now) voices.splice(i, 1);
+      else layers += voices[i].srcs.length;
+    }
+    voices.push({ out: out, srcs: v.srcs, end: t + v.dur });
+    layers += v.srcs.length;
+    // Over the limit: quietly let go of the oldest notes, which have mostly faded anyway.
+    while (layers > MAX_LAYERS && voices.length > 1) {
+      var old = voices.shift();
+      layers -= old.srcs.length;
+      try {
+        old.out.gain.cancelScheduledValues(now);
+        old.out.gain.setValueAtTime(old.out.gain.value, now);
+        old.out.gain.linearRampToValueAtTime(0, now + 0.06);
+        for (var j = 0; j < old.srcs.length; j++) old.srcs[j].stop(now + 0.1);
+      } catch (e) {}
+    }
+  }
+
+  // ---------- Tapping ----------
+  function tap(x, y) {
+    if (L.on) { learnTap(x, y); addRipple(x, y); return; }
+    var hits = [];
+    var nearest = null, nd = 1e9;
+    var all = wanderer ? flies.concat([wanderer]) : flies;
+    for (var i = 0; i < all.length; i++) {
+      var f = all[i];
+      var d = Math.hypot(f.x - x, f.y - y);
+      if (d < 30 + f.rad * 0.5) hits.push({ f: f, d: d });
+      if (d < nd) { nd = d; nearest = f; }
+    }
+    hits.sort(function (a, b) { return a.d - b.d; });
+    if (!hits.length && nearest) hits.push({ f: nearest, d: nd });
+    hits = hits.slice(0, 4);
+    for (var h = 0; h < hits.length; h++) {
+      var hf = hits[h].f;
+      hf.flash = 1; hf.fade = 1; hf.hit = true;
+      playNote(hf.semi, h * 0.022, 1 - h * 0.15);
+    }
+    addRipple(x, y);
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    ensureAudio();
+    if (trayOpen) fold();
+    tap(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- Tray ----------
+  var tray = $('ft-tray'), dots = $('ft-dots');
+  var trayOpen = true;
+  var welcome = $('ft-welcome');
+  function fold() {
+    trayOpen = false;
+    welcome.classList.add('gone');
+    tray.classList.add('folded');
+    tray.setAttribute('aria-hidden', 'true');
+    dots.classList.add('show');
+    if (L.on && L.phase === 'ready') beginSong(true);
+    paintLearn();
+  }
+  function unfold() {
+    trayOpen = true;
+    tray.classList.remove('folded');
+    tray.removeAttribute('aria-hidden');
+    dots.classList.remove('show');
+    paintLearn();
+  }
+  dots.addEventListener('click', unfold);
+  $('ft-play').addEventListener('click', function () { ensureAudio(); fold(); });
+
+  var soundBtn = $('ft-sound');
+  function paintSound() {
+    soundBtn.classList.toggle('off', !S.sound);
+    soundBtn.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  }
+  soundBtn.addEventListener('click', function () {
+    S.sound = !S.sound; save(); paintSound();
+    if (S.sound) ensureAudio();
+    setVolume();
+  });
+
+  function bindRange(id, key, fmt, onChange) {
+    var el = $(id), out = $(id + '-out');
+    el.value = S[key];
+    out.textContent = fmt(S[key]);
+    el.addEventListener('input', function () {
+      S[key] = +el.value;
+      out.textContent = fmt(S[key]);
+      onChange();
+      save();
+    });
+  }
+  bindRange('ft-count', 'count', String, function () { setCount(S.count); });
+  bindRange('ft-chaos', 'chaos', function (v) { return v === 0 ? 'None' : v === 100 ? 'Full' : v + '%'; }, repitch);
+  bindRange('ft-vol', 'volume', String, setVolume);
+
+  function buildChips(id, list, get, set, onChange) {
+    var box = $(id);
+    var btns = [];
+    list.forEach(function (item) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.setAttribute('role', 'radio');
+      b.textContent = item.name;
+      b.addEventListener('click', function () {
+        set(item.id); paint(); onChange();
+      });
+      btns.push({ b: b, id: item.id });
+      box.appendChild(b);
+    });
+    function paint() {
+      var cur = get();
+      btns.forEach(function (x) { x.b.setAttribute('aria-checked', x.id === cur ? 'true' : 'false'); });
+    }
+    paint();
+    return paint;
+  }
+  buildChips('ft-scale', SCALES,
+    function () { return S.scale; },
+    function (v) { S.scale = v; save(); },
+    repitch);
+  var paintStyle = buildChips('ft-style', STYLES,
+    curStyle,
+    function (v) { if (L.on) L.style = v; else { S.style = v; save(); } },
+    function () {
+      ensureAudio();
+      var p = L.on ? L.song.pitches[Math.floor(L.song.pitches.length / 2)] : snap(12);
+      playNote(p, 0, 0.8);
+    });
+  var paintSong = buildChips('ft-song', SONGS,
+    function () { return S.song; },
+    function (v) { S.song = v; save(); },
+    function () { setSong(S.song); });
+  paintSound();
+
+  // ---------- Learn ----------
+  var bar = $('ft-bar'), againBtn = $('ft-again'), wordsBtn = $('ft-words');
+  var lyricEl = $('ft-lyric'), card = $('ft-card'), cardSongs = [];
+  var hintEl = $('ft-hint'), modeFree = $('ft-mode-free'), modeLearn = $('ft-mode-learn');
+  var freeOnly = root.querySelectorAll('.free-only'), learnOnly = root.querySelectorAll('.learn-only');
+  var freeFlies = null, freeW = 0, freeH = 0;
+  var cardTopY = 0, squash = null;
+  function measureCard() { cardTopY = card.getBoundingClientRect().top; }
+
+  // Keep the welcome words centred in the clear sky above the open menu.
+  function placeWelcome() {
+    if (!trayOpen || welcome.classList.contains('gone')) return;
+    var trayTop = tray.getBoundingClientRect().top;
+    var h = welcome.offsetHeight;
+    // On very short screens the open menu fills the sky; hide the words rather than overlap.
+    welcome.style.visibility = trayTop - h < 16 ? 'hidden' : '';
+    welcome.style.top = Math.max(8, Math.round((trayTop - h) / 2)) + 'px';
+  }
+
+  function paintLearn() {
+    var live = L.on && !trayOpen && (L.phase === 'demo' || L.phase === 'play');
+    var hasWords = !!(L.song && L.song.words);
+    bar.classList.toggle('show', live);
+    bar.setAttribute('aria-hidden', live ? 'false' : 'true');
+    wordsBtn.hidden = !hasWords;
+    wordsBtn.classList.toggle('off', !S.words);
+    wordsBtn.setAttribute('aria-pressed', S.words ? 'true' : 'false');
+    lyricEl.classList.toggle('show', live && S.words && hasWords);
+    var done = L.on && !trayOpen && L.phase === 'done';
+    card.classList.toggle('show', done);
+    card.setAttribute('aria-hidden', done ? 'false' : 'true');
+    for (var c = 0; c < cardSongs.length; c++) {
+      cardSongs[c].b.setAttribute('aria-checked', cardSongs[c].id === S.song ? 'true' : 'false');
+    }
+    for (var i = 0; i < freeOnly.length; i++) freeOnly[i].hidden = L.on;
+    for (var j = 0; j < learnOnly.length; j++) learnOnly[j].hidden = !L.on;
+    hintEl.textContent = L.on ? 'Listen first, or tap to skip ahead' : 'Tap anywhere to play';
+    modeFree.setAttribute('aria-checked', L.on ? 'false' : 'true');
+    modeLearn.setAttribute('aria-checked', L.on ? 'true' : 'false');
+    placeWelcome();
+  }
+
+  function showLyric(i) {
+    if (!L.song || !L.song.words) return;
+    var n = L.song.notes[i];
+    if (!n) return;
+    if (L.lineShown !== n.line) {
+      L.lineShown = n.line;
+      lyricEl.textContent = '';
+      var spans = L.song.spans[n.line];
+      L.spanEls = [];
+      for (var k = 0; k < spans.length; k++) {
+        var syl = spans[k];
+        var last = syl.charAt(syl.length - 1);
+        var joined = last === '-' || last === '=';
+        var el = document.createElement('span');
+        // "-" joins the next syllable; "=" joins it and keeps a visible hyphen (a-waltzing)
+        var shown = last === '-' ? syl.slice(0, -1) : last === '=' ? syl.slice(0, -1) + '-' : syl;
+        el.textContent = shown + (joined || k === spans.length - 1 ? '' : ' ');
+        lyricEl.appendChild(el);
+        L.spanEls.push(el);
+      }
+    }
+    for (var m = 0; m < L.spanEls.length; m++) L.spanEls[m].className = m === n.span ? 'now' : '';
+  }
+
+  function startDemo(lead) {
+    L.phase = 'demo';
+    L.demoI = 0; L.demoT = -lead; L.demoNext = 0;
+    L.demoAt = performance.now();
+    showLyric(0);
+    paintLearn();
+  }
+  function unsquash() {
+    if (!squash) return;
+    for (var i = 0; i < flies.length; i++) flies[i].hy = squash.top + (flies[i].hy - squash.top) / squash.k;
+    squash = null;
+  }
+  function beginSong(withDemo) {
+    unsquash();
+    L.idx = 0; L.resume = 0; L.gather = false;
+    if (withDemo) { startDemo(0.9); return; }
+    L.phase = 'play'; L.cueT = 0;
+    showLyric(0);
+    paintLearn();
+  }
+  function finishSong() {
+    L.phase = 'finish'; L.finT = 0;
+    L.gather = !reduceMotion;
+    measureCard();
+    // Fit everyone's home spot into the sky above the end card, so the swarm settles in view.
+    var top = learnTop(), oldBot = H - BOT_PAD + 10, newBot = Math.max(top + 60, cardTopY - 24);
+    if (newBot < oldBot) {
+      squash = { top: top, k: (newBot - top) / (oldBot - top) };
+      for (var q = 0; q < flies.length; q++) flies[q].hy = top + (flies[q].hy - top) * squash.k;
+    }
+    for (var i = 0; i < flies.length; i++) {
+      var a = Math.random() * 6.283, r = 25 + Math.random() * 55;
+      flies[i].ox = Math.cos(a) * r; flies[i].oy = Math.sin(a) * r;
+    }
+    paintLearn();
+  }
+
+  // Runs every frame while Learn is on; pauses while the menu is open.
+  function learnTick(dt) {
+    if (trayOpen || !L.song) return;
+    L.cueT += dt;
+    if (L.phase === 'demo') {
+      L.demoT += dt;
+      var notes = L.song.notes;
+      while (L.demoI < notes.length && L.demoT >= L.demoNext) {
+        var n = notes[L.demoI];
+        for (var i = 0; i < flies.length; i++) {
+          if (flies[i].semi === n.semi) { flies[i].flash = Math.max(flies[i].flash, 0.85); flies[i].fade = 1; }
+        }
+        playNote(n.semi, 0, 0.85);
+        showLyric(L.demoI);
+        L.demoNext += n.d;
+        L.demoI++;
+      }
+      if (L.demoI >= notes.length && L.demoT >= L.demoNext + 0.35) {
+        L.phase = 'play'; L.idx = L.resume; L.cueT = 0;
+        showLyric(L.idx);
+        paintLearn();
+      }
+    } else if (L.phase === 'finish') {
+      L.finT += dt;
+      if (L.finT > 0.8 && L.finT < 3.8) {
+        // random, unsynced bursts of brightness
+        for (var j = 0; j < flies.length; j++) {
+          if (Math.random() < dt * 1.3) {
+            flies[j].flash = Math.max(flies[j].flash, 0.55 + Math.random() * 0.45);
+            flies[j].fade = 1;
+          }
+        }
+      }
+      if (L.finT > 3.3) L.gather = false;
+      if (L.finT > 4.4) { L.phase = 'done'; paintLearn(); }
+    }
+  }
+
+  // One note per tap. The glowing colour moves the song on; anything else just plays.
+  function learnTap(x, y) {
+    if (L.phase === 'demo') {
+      // A tap cuts the demo short and starts your go. It doesn't count as a note.
+      // (The tap that folds the menu and starts the demo is let through.)
+      if (performance.now() - L.demoAt > 250) {
+        L.phase = 'play'; L.idx = L.resume; L.cueT = 0;
+        showLyric(L.idx);
+        paintLearn();
+      }
+      return;
+    }
+    var target = L.phase === 'play' ? L.song.notes[L.idx].semi : -1;
+    var best = null, bd = 1e9, near = null, nd = 1e9;
+    for (var i = 0; i < flies.length; i++) {
+      var f = flies[i];
+      var d = Math.hypot(f.x - x, f.y - y);
+      if (f.semi === target && d < 44 + f.rad * 0.6 && d < bd) { bd = d; best = f; }
+      if (d < nd) { nd = d; near = f; }
+    }
+    var hit = best || near;
+    if (!hit) return;
+    hit.flash = 1; hit.fade = 1; hit.hit = true;
+    playNote(hit.semi, 0, 1);
+    if (best) {
+      L.idx++;
+      if (L.idx >= L.song.notes.length) finishSong();
+      else showLyric(L.idx);
+    }
+  }
+
+  function setSong(id) {
+    var song = SONGS[0];
+    for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) song = SONGS[i];
+    S.song = song.id; save();
+    L.song = song; L.style = song.style;
+    squash = null;
+    flies = buildLearnSky(song);
+    L.phase = 'ready'; L.idx = 0; L.resume = 0; L.gather = false; L.lineShown = -1;
+    ripples.length = 0;
+    paintStyle(); paintSong(); paintLearn();
+    if (!trayOpen) beginSong(true);
+  }
+  function enterLearn() {
+    if (L.on) return;
+    L.on = true;
+    freeFlies = flies; freeW = W; freeH = H;
+    wanderer = null; syncT = -1;
+    setSong(S.song);
+  }
+  function exitLearn() {
+    if (!L.on) return;
+    L.on = false; L.phase = ''; L.gather = false; squash = null;
+    if (freeFlies) {
+      if (freeW && freeH && (freeW !== W || freeH !== H)) {
+        for (var i = 0; i < freeFlies.length; i++) {
+          var f = freeFlies[i];
+          f.x *= W / freeW; f.y *= H / freeH; f.hx *= W / freeW; f.hy *= H / freeH;
+        }
+      }
+      flies = freeFlies; freeFlies = null;
+    }
+    for (var j = 0; j < flies.length; j++) flies[j].fade = Math.min(flies[j].fade, 0.3);
+    ripples.length = 0;
+    setCount(S.count); repitch();
+    nextWander = playTime + 35 + Math.random() * 40;
+    if (playTime >= nextSync) nextSync = playTime + 60;
+    paintStyle(); paintLearn();
+  }
+
+  modeLearn.addEventListener('click', function () { ensureAudio(); enterLearn(); });
+  modeFree.addEventListener('click', exitLearn);
+  againBtn.addEventListener('click', function () {
+    ensureAudio();
+    if (L.phase === 'play') { L.resume = L.idx; startDemo(0.4); }
+    else if (L.phase === 'demo') startDemo(0.4);
+  });
+  wordsBtn.addEventListener('click', function () { S.words = !S.words; save(); paintLearn(); });
+  // End card: the song just played replays straight away; a new song starts with its demo.
+  SONGS.forEach(function (song) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.setAttribute('role', 'radio');
+    b.textContent = song.name;
+    b.addEventListener('click', function () {
+      ensureAudio();
+      if (L.song && song.id === L.song.id) beginSong(false);
+      else setSong(song.id);
+    });
+    $('ft-card-songs').appendChild(b);
+    cardSongs.push({ b: b, id: song.id });
+  });
+  $('ft-tofree').addEventListener('click', function () { exitLearn(); });
+
+  // ---------- Save app ----------
+  function buildFile() {
+    var css = $('ft-sheet').outerHTML;
+    var js = $('ft-script').outerHTML;
+    return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' +
+      '<title>Musical Fireflies</title>\n' + css + '\n</head>\n<body>\n' + PRISTINE + '\n' + js + '\n</body>\n</html>\n';
+  }
+  var saveBtn = $('ft-save');
+  function note(text) {
+    saveBtn.textContent = text;
+    setTimeout(function () { saveBtn.textContent = 'Save app'; }, 1800);
+  }
+  (function setupSave() {
+    var hasClaude = !!(window.claude && typeof window.claude.use === 'function');
+    if (hasClaude) {
+      saveBtn.hidden = true;
+      Promise.resolve(window.claude.use('downloads')).then(function (dl) {
+        if (!dl) return;
+        saveBtn.hidden = false;
+        saveBtn.addEventListener('click', function () {
+          dl.save({ filename: 'musical-fireflies.html', data: buildFile() }).then(function () {
+            note('Saved');
+          }, function (err) {
+            if (err && err.code === 'declined') return;
+            note('Could not save');
+          });
+        });
+      }, function () {});
+    } else {
+      saveBtn.addEventListener('click', function () {
+        try {
+          var blob = new Blob([buildFile()], { type: 'text/html' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'musical-fireflies.html';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+          note('Saved');
+        } catch (e) { note('Could not save'); }
+      });
+    }
+  })();
+
+  // ---------- Boot ----------
+  window.addEventListener('resize', resize);
+  resize();
+  setCount(S.count);
+  for (var i = 0; i < flies.length; i++) flies[i].fade = Math.random() * 0.6;
+  placeWelcome();
+  start();
+})();
+</script>
+
+</body>
+</html>

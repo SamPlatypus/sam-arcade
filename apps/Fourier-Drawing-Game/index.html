@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#060a16">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Redraw any shape with spinning Fourier epicycles. Works offline.">
+  <title>Fourier Draw</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/></symbol>
+      <symbol id="i-follow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></g></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="0.6" fill="currentColor"/></g></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></g></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></g></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></g></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-grow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></g></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g></symbol>
+    </defs>
+  </svg>
+
+  <canvas id="stage" aria-label="Epicycle drawing canvas"></canvas>
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <h1>Fourier Draw</h1>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnHome" type="button" aria-label="Reset view" title="Reset view" hidden><svg><use href="#i-home"/></svg></button>
+      <button class="icon-btn" id="btnFollow" type="button" aria-pressed="false" aria-label="Follow the pen" title="Follow the pen"><svg><use href="#i-follow"/></svg></button>
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="Display settings" title="Settings"><svg><use href="#i-settings"/></svg></button>
+      <button class="icon-btn" id="btnInfo" type="button" aria-label="How it works" title="How it works"><svg><use href="#i-info"/></svg></button>
+    </div>
+  </header>
+
+  <div class="hud-slot hud-slot-top" id="hudSlotTop">
+    <div class="hud" id="hud">
+      <div class="hud-line">
+        <span class="hud-name" id="hudName">Heart</span>
+        <span class="hud-stats" id="hudStats"></span>
+      </div>
+      <p class="hud-fact" id="hudFact"></p>
+      <canvas class="spectrum" id="spectrum" aria-label="Frequency spectrum"></canvas>
+    </div>
+  </div>
+
+  <div class="draw-hint" id="drawHint" hidden>
+    <svg><use href="#i-pencil"/></svg>
+    <p><strong>Draw a shape</strong> with one finger.<br>Lift and keep going to add strokes.</p>
+  </div>
+
+  <div class="tap-flash" id="tapFlash" aria-hidden="true"><svg><use href="#i-pause"/></svg></div>
+
+  <section class="panel" id="panel" aria-label="Controls">
+    <div class="hud-slot hud-slot-side" id="hudSlotSide"></div>
+
+    <!-- Play mode -->
+    <div class="mode-play" id="modePlay">
+      <div class="scrub" id="scrub" role="slider" aria-label="Position in the loop" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="scrub-track"><div class="scrub-fill" id="scrubFill"></div></div>
+        <div class="scrub-thumb" id="scrubThumb"></div>
+      </div>
+
+      <div class="chips" id="chips" role="list"></div>
+
+      <div class="transport">
+        <button class="play-btn" id="btnPlay" type="button" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="terms" class="slider-label"><span>Circles</span><output id="termsOut" class="slider-out">24</output></label>
+            <button class="step-btn" id="termsMinus" type="button" aria-label="Fewer circles"><svg><use href="#i-minus"/></svg></button>
+            <input type="range" id="terms" min="0" max="1000" step="1" value="500">
+            <button class="step-btn" id="termsPlus" type="button" aria-label="More circles"><svg><use href="#i-plus"/></svg></button>
+            <button class="step-btn grow-btn" id="btnGrow" type="button" aria-pressed="false" aria-label="Grow: add circles one by one" title="Grow"><svg><use href="#i-grow"/></svg></button>
+          </div>
+          <div class="slider-row">
+            <label for="speed" class="slider-label"><span>Speed</span><output id="speedOut" class="slider-out">1.0×</output></label>
+            <input type="range" id="speed" min="0" max="1000" step="1" value="624">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Draw mode -->
+    <div class="mode-draw" id="modeDraw" hidden>
+      <div class="draw-title">
+        <span>Draw your own</span>
+        <div class="seg" role="group" aria-label="How open strokes close">
+          <button type="button" class="seg-btn" id="closeLine" aria-pressed="true">Close</button>
+          <button type="button" class="seg-btn" id="closeRetrace" aria-pressed="false">Trace back</button>
+        </div>
+      </div>
+      <div class="draw-tools">
+        <button class="tool-btn" id="btnUndo" type="button"><svg><use href="#i-undo"/></svg><span>Undo</span></button>
+        <button class="tool-btn" id="btnClear" type="button"><svg><use href="#i-trash"/></svg><span>Clear</span></button>
+        <button class="tool-btn" id="btnCancel" type="button"><svg><use href="#i-close"/></svg><span>Cancel</span></button>
+        <button class="tool-btn primary" id="btnSpin" type="button"><svg><use href="#i-check"/></svg><span>Spin it</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings sheet -->
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <header class="sheet-head">
+      <h2 id="settingsTitle">Display</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <div class="toggle-grid">
+        <label class="toggle"><input type="checkbox" data-setting="circles"><span class="sw"></span><span>Circles</span></label>
+        <label class="toggle"><input type="checkbox" data-setting="arms"><span class="sw"></span><span>Arms</span></label>
+        <label class="toggle"><input type="checkbox" data-setting="trail"><span class="sw"></span><span>Trail</span></label>
+        <label class="toggle"><input type="checkbox" data-setting="ghost"><span class="sw"></span><span>Original outline</span></label>
+        <label class="toggle"><input type="checkbox" data-setting="spectrum"><span class="sw"></span><span>Spectrum bars</span></label>
+        <label class="toggle"><input type="checkbox" data-setting="glow"><span class="sw"></span><span>Soft glow</span></label>
+      </div>
+
+      <h3>Trail length</h3>
+      <div class="seg wide" role="group" aria-label="Trail length" data-choice="trailLen">
+        <button type="button" class="seg-btn" data-value="comet">Comet</button>
+        <button type="button" class="seg-btn" data-value="half">Half loop</button>
+        <button type="button" class="seg-btn" data-value="full">Full loop</button>
+      </div>
+
+      <h3>Circle order</h3>
+      <div class="seg wide" role="group" aria-label="Circle order" data-choice="order">
+        <button type="button" class="seg-btn" data-value="size">Biggest first</button>
+        <button type="button" class="seg-btn" data-value="freq">Slowest first</button>
+      </div>
+      <p class="note" id="orderNote">Biggest first gives the closest match for any number of circles.</p>
+
+      <h3>Drawing</h3>
+      <div class="toggle-grid">
+        <label class="toggle"><input type="checkbox" data-setting="smooth"><span class="sw"></span><span>Smooth my strokes</span></label>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="text-btn" id="btnResetSettings">Reset to defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Info sheet -->
+  <section class="sheet" id="infoSheet" role="dialog" aria-modal="true" aria-labelledby="infoTitle" hidden>
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <header class="sheet-head">
+      <h2 id="infoTitle">How it works</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body prose">
+      <p>Any closed path can be rebuilt from <strong>circles spinning on circles</strong>. Each circle turns at a whole-number speed: once per loop, twice, three times… clockwise or anticlockwise. Stack them tip to tail and the last tip draws your shape.</p>
+      <div class="formula" aria-label="z of t equals the sum over k of c k times e to the 2 pi i k t">
+        z(t) = Σ <i>c</i><sub>k</sub> · e<sup>2πi·k·t</sup>
+      </div>
+      <ol>
+        <li>Your path is resampled into <strong>1024 evenly spaced points</strong>, centred and scaled.</li>
+        <li>A <strong>Fast Fourier Transform</strong> turns those points into 1023 circles. Each one’s size is |<i>c</i><sub>k</sub>|, its start angle is the angle of <i>c</i><sub>k</sub>, and it spins <i>k</i> times per loop.</li>
+        <li>The <strong>Circles</strong> slider keeps the biggest ones. The <em>match</em> figure is 1 − the relative RMS error, read straight off the circles you left out.</li>
+      </ol>
+      <p>Smooth shapes need few circles: the heart is exactly 8, the rose and spiro just 2. Sharp corners need many fast little circles, and with too few you’ll see the corners overshoot and ripple — the <strong>Gibbs phenomenon</strong>.</p>
+      <p>The <strong>spectrum</strong> strip shows every circle’s size by speed: left of centre turn anticlockwise (↺), right of centre clockwise (↻). Coloured bars are in use and match their circle’s colour.</p>
+      <h3>Touch</h3>
+      <ul class="tips">
+        <li><b>Tap</b> the canvas to play or pause.</li>
+        <li><b>Pinch</b> to zoom, <b>drag</b> to pan, <b>double-tap</b> to reset.</li>
+        <li><b>Follow</b> (crosshair) rides along with the pen to see the tiny circles.</li>
+        <li><b>Drag the rainbow bar</b> to scrub through the loop.</li>
+        <li><b>Grow</b> (sparkle) adds circles one by one.</li>
+        <li><b>Long-press</b> one of your drawings to delete it.</li>
+      </ul>
+      <p class="fine">Fourier Draw works fully offline. Your drawings stay on this device.</p>
+    </div>
+  </section>
+
+  <!-- Confirm dialog -->
+  <div class="confirm" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmText" hidden>
+    <p id="confirmText">Delete this drawing?</p>
+    <div class="confirm-actions">
+      <button type="button" class="text-btn" id="confirmNo">Keep</button>
+      <button type="button" class="text-btn danger" id="confirmYes">Delete</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

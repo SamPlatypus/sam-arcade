@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Fluid Ripple</title>
+  <meta name="description" content="An interactive fluid surface. Tap and drag to send waves across the screen. Works offline.">
+  <meta name="theme-color" content="#04303d">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ripple">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="stage" class="stage" aria-label="Fluid surface. Tap or drag to make waves."></main>
+
+  <div class="hint" id="hint" aria-hidden="true">
+    <div class="hint-rings"><span></span><span></span><span></span></div>
+    <p>Touch the surface</p>
+  </div>
+
+  <pre class="stats" id="stats" hidden></pre>
+
+  <button class="fab fab-left" id="btn-clear" type="button" aria-label="Clear surface" title="Clear surface (C)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c1.5-1.6 3-1.6 4.5 0s3 1.6 4.5 0 3-1.6 4.5 0 3 1.6 4.5 0"/><path d="M3 15.5h18" class="calm"/></svg>
+  </button>
+  <button class="fab fab-right" id="btn-controls" type="button" aria-label="Open controls" aria-controls="sheet" aria-expanded="false" title="Controls (S)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+  <button class="fab fab-top" id="btn-fullscreen" type="button" aria-label="Enter full screen" title="Full screen (F)" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="ic-enter"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="ic-exit"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+  </button>
+
+  <section class="sheet" id="sheet" aria-labelledby="sheet-title" role="dialog" aria-modal="false" inert>
+    <div class="sheet-grab" id="sheet-grab">
+      <span class="grabber" aria-hidden="true"></span>
+      <header class="sheet-head">
+        <h2 id="sheet-title">Surface</h2>
+        <button class="icon-btn" id="sheet-close" type="button" aria-label="Close controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+    </div>
+
+    <div class="sheet-body" id="sheet-body">
+      <div class="control">
+        <div class="control-row">
+          <label for="ctl-viscosity">Viscosity</label>
+          <output id="out-viscosity" for="ctl-viscosity"></output>
+        </div>
+        <input type="range" id="ctl-viscosity" data-key="viscosity" min="0" max="1" step="0.001">
+        <div class="scale"><span>Water</span><span>Honey</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-row">
+          <label for="ctl-strength">Wave strength</label>
+          <output id="out-strength" for="ctl-strength"></output>
+        </div>
+        <input type="range" id="ctl-strength" data-key="strength" min="0" max="1" step="0.001">
+        <div class="scale"><span>Whisper</span><span>Storm</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-row">
+          <span class="label" id="lbl-palette">Color map</span>
+          <output id="out-palette"></output>
+        </div>
+        <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="lbl-palette"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="sheet-clear" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c1.5-1.6 3-1.6 4.5 0s3 1.6 4.5 0 3-1.6 4.5 0 3 1.6 4.5 0"/><path d="M3 15.5h18"/></svg>
+          Clear surface
+        </button>
+        <button class="btn btn-toggle" id="tgl-rain" type="button" aria-pressed="false" title="Rain (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l-2 4M14 3l-2 4M20 4l-2 4M7 13l-2 4M13 12l-2 4M19 13l-2 4"/></svg>
+          Rain
+        </button>
+      </div>
+
+      <details class="more" id="more">
+        <summary>
+          <span>Fine-tune</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="more-body">
+          <div class="control">
+            <div class="control-row"><label for="ctl-speed">Wave speed</label><output id="out-speed" for="ctl-speed"></output></div>
+            <input type="range" id="ctl-speed" data-key="speed" min="0" max="1" step="0.001">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="ctl-size">Ripple size</label><output id="out-size" for="ctl-size"></output></div>
+            <input type="range" id="ctl-size" data-key="size" min="0" max="1" step="0.001">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="ctl-decay">Damping</label><output id="out-decay" for="ctl-decay" title="Time for a wave to lose half its height"></output></div>
+            <input type="range" id="ctl-decay" data-key="decay" min="0" max="1" step="0.001">
+            <div class="scale"><span>Lingering</span><span>Quick calm</span></div>
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="ctl-lighting">Gloss</label><output id="out-lighting" for="ctl-lighting"></output></div>
+            <input type="range" id="ctl-lighting" data-key="lighting" min="0" max="1" step="0.001">
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span class="label" id="lbl-edges">Edges</span></div>
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-edges" data-key="edges">
+              <button type="button" role="radio" data-value="reflect">Reflect</button>
+              <button type="button" role="radio" data-value="absorb">Absorb</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span class="label" id="lbl-quality">Quality</span><output id="out-quality"></output></div>
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-quality" data-key="quality">
+              <button type="button" role="radio" data-value="auto">Auto</button>
+              <button type="button" role="radio" data-value="low">Low</button>
+              <button type="button" role="radio" data-value="medium">Med</button>
+              <button type="button" role="radio" data-value="high">High</button>
+              <button type="button" role="radio" data-value="ultra">Ultra</button>
+            </div>
+          </div>
+
+          <div class="switches">
+            <label class="switch"><input type="checkbox" data-key="pulse"><span class="track"></span><span>Hold to pulse</span></label>
+            <label class="switch" id="row-hover"><input type="checkbox" data-key="hover"><span class="track"></span><span>Mouse hover wake</span></label>
+            <label class="switch" id="row-haptics"><input type="checkbox" data-key="haptics"><span class="track"></span><span>Haptics</span></label>
+            <label class="switch"><input type="checkbox" data-key="showStats"><span class="track"></span><span>Performance stats</span></label>
+          </div>
+
+          <button class="btn btn-ghost" id="btn-reset" type="button">Reset to defaults</button>
+        </div>
+      </details>
+
+      <footer class="about">
+        <div class="about-row">
+          <span class="dot" id="offline-dot" aria-hidden="true"></span>
+          <span id="offline-status">Runs entirely on this device</span>
+        </div>
+        <button class="btn btn-install" id="btn-install" type="button" hidden>Install app</button>
+        <p class="ios-hint" id="ios-hint" hidden>To install: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+        <p class="keys" id="keys">Keys: <kbd>C</kbd> clear · <kbd>S</kbd> controls · <kbd>R</kbd> rain · <kbd>F</kbd> full screen · <kbd>1</kbd>–<kbd>9</kbd> color maps</p>
+      </footer>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-msg" id="toast-msg"></span>
+    <button class="toast-action" id="toast-action" type="button" hidden></button>
+  </div>
+
+  <div class="fatal" id="fatal" hidden>
+    <h1>Fluid Ripple</h1>
+    <p id="fatal-msg">This browser could not start the simulation.</p>
+  </div>
+
+  <noscript><div class="fatal"><h1>Fluid Ripple</h1><p>JavaScript is needed to run the simulation.</p></div></noscript>
+
+  <script src="js/palettes.js" defer></script>
+  <script src="js/settings.js" defer></script>
+  <script src="js/engine-common.js" defer></script>
+  <script src="js/engine-webgl.js" defer></script>
+  <script src="js/engine-cpu.js" defer></script>
+  <script src="js/input.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

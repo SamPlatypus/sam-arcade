@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eon Deep-Time Globe</title>
+    <!-- PWA wrapper (install + offline support) -->
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="description" content="Scrub through deep time on a spinning globe.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Eon Globe">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 10px;
+        }
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { font-size: 1rem; font-weight: 600; color: #f3f4f6; letter-spacing: 0.05em; }
+        .badge {
+            font-size: 0.75rem;
+            background: #1e3a8a;
+            color: #93c5fd;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        canvas {
+            width: 100%;
+            height: 280px;
+            background: #030712;
+            border-radius: 8px;
+            cursor: grab;
+            touch-action: none;
+        }
+        canvas:active { cursor: grabbing; }
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #1f2937;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        .stats div span { color: #9ca3af; display: block; font-size: 0.7rem; text-transform: uppercase; }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        label { font-size: 0.8rem; color: #9ca3af; display: flex; justify-content: space-between; }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #3b82f6;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+        button {
+            flex: 1;
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background: #1d4ed8; }
+        button.secondary {
+            background: #374151;
+            color: #d1d5db;
+        }
+        button.secondary:hover { background: #4b5563; }
+        .console {
+            background: #030712;
+            border: 1px solid #1f2937;
+            border-radius: 6px;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #10b981;
+            height: 50px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>EON 1 // GLOBE SIM</h1>
+        <span class="badge" id="epoch-badge">Present Day</span>
+    </header>
+
+    <canvas id="globeCanvas"></canvas>
+
+    <div class="stats">
+        <div><span>Time Scale</span><strong id="time-val">0.0 Ma</strong></div>
+        <div><span>Rotation</span><strong id="rot-val">0°</strong></div>
+    </div>
+
+    <div class="controls">
+        <label><span>Deep Time Scrub</span> <span id="ma-label">0 Ma</span></label>
+        <input type="range" id="timeSlider" min="0" max="540" value="0" step="10">
+    </div>
+
+    <div class="actions">
+        <button id="deployBtn" class="secondary">Simulate Build</button>
+        <button id="rotBtn">Toggle Spin</button>
+    </div>
+
+    <div class="console" id="consoleLog">> System initialized. Ready for offline deployment sequence.</div>
+</div>
+
+<script>
+    const canvas = document.getElementById('globeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Resize canvas resolution to match display size
+    function updateCanvasSize() {
+        canvas.width = canvas.clientWidth * window.devicePixelRatio;
+        canvas.height = canvas.clientHeight * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    window.addEventListener('resize', updateCanvasSize);
+    updateCanvasSize();
+
+    let rotation = 0;
+    let isSpinning = true;
+    let currentMa = 0;
+    let isDragging = false;
+    let startX = 0;
+
+    // Touch and mouse handlers for rotation drag
+    canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        startX = e.clientX;
+        isSpinning = false;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const delta = e.clientX - startX;
+        rotation += delta * 0.01;
+        startX = e.clientX;
+    });
+
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+    // UI Controls
+    const timeSlider = document.getElementById('timeSlider');
+    const maLabel = document.getElementById('ma-label');
+    const timeVal = document.getElementById('time-val');
+    const rotVal = document.getElementById('rot-val');
+    const epochBadge = document.getElementById('epoch-badge');
+    const deployBtn = document.getElementById('deployBtn');
+    const rotBtn = document.getElementById('rotBtn');
+    const consoleLog = document.getElementById('consoleLog');
+
+    const epochs = [
+        { max: 10, name: "Present Day" },
+        { max: 65, name: "Cretaceous" },
+        { max: 250, name: "Permian/Pangea" },
+        { max: 540, name: "Cambrian" }
+    ];
+
+    timeSlider.addEventListener('input', (e) => {
+        currentMa = parseInt(e.target.value);
+        maLabel.textContent = `${currentMa} Ma`;
+        timeVal.textContent = `${currentMa}.0 Ma`;
+
+        let match = epochs.find(ep => currentMa <= ep.max) || epochs[epochs.length - 1];
+        epochBadge.textContent = match.name;
+    });
+
+    rotBtn.addEventListener('click', () => {
+        isSpinning = !isSpinning;
+        rotBtn.textContent = isSpinning ? "Toggle Spin" : "Resume Spin";
+    });
+
+    deployBtn.addEventListener('click', () => {
+        deployBtn.disabled = true;
+        deployBtn.textContent = "Building...";
+        consoleLog.innerHTML = `> Bundling assets for 115 files...<br>> Compiling PWA canvas pipeline...`;
+        setTimeout(() => {
+            consoleLog.innerHTML += `<br>> Success! Artifact ready for mobile wrap.`;
+            deployBtn.textContent = "Deployed";
+            deployBtn.style.background = "#059669";
+        }, 1200);
+    });
+
+    // 3D Globe Simulation Loop
+    function drawGlobe() {
+        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+        const cx = canvas.clientWidth / 2;
+        const cy = canvas.clientHeight / 2;
+        const radius = Math.min(cx, cy) * 0.7;
+
+        if (isSpinning && !isDragging) {
+            rotation += 0.008;
+        }
+
+        rotVal.textContent = `${Math.round((rotation % (Math.PI * 2)) * (180 / Math.PI))}°`;
+
+        // Draw atmosphere glow
+        const gradient = ctx.createRadialGradient(cx, cy, radius * 0.9, cx, cy, radius * 1.2);
+        gradient.addColorStop(0, 'rgba(59, 130, 246, 0.15)');
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Globe base sphere
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Procedural latitude/longitude grid lines + shifting continental plates based on Ma
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
+        ctx.lineWidth = 1;
+
+        // Longitude lines
+        for (let i = 0; i < 8; i++) {
+            let angle = rotation + (i * Math.PI / 4);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, radius * Math.abs(Math.sin(angle)), radius, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Simulated shifting landmasses (adapting with time slider)
+        ctx.fillStyle = currentMa > 200 ? 'rgba(16, 185, 129, 0.4)' : 'rgba(34, 197, 94, 0.4)';
+        let landShift = Math.sin(currentMa * 0.01) * 20;
+
+        ctx.beginPath();
+        ctx.arc(cx + landShift, cy - 20, radius * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx - landShift * 0.8, cy + 30, radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        requestAnimationFrame(drawGlobe);
+    }
+
+    requestAnimationFrame(drawGlobe);
+</script>
+
+<!-- PWA wrapper: register the service worker so the game can be installed and played offline -->
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+    }
+</script>
+
+</body>
+</html>
