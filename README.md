@@ -2,7 +2,9 @@
 
 Copies of Sam's web apps and PWAs, one folder per app under `apps/`. Each runs from its own `index.html` with no server, so the whole repo can be hosted as one static site.
 
-The original repos aren't linked to this one, so later changes to either side don't affect the other. Workflows, Android/iOS projects, APKs and node_modules were left out. Some built apps had their file paths changed so they run from their arcade folder (see Notes). The landing page comes later.
+The original repos aren't linked to this one, so later changes to either side don't affect the other. Workflows, Android/iOS projects, APKs and node_modules were left out. Some built apps had their file paths changed so they run from their arcade folder (see Notes).
+
+The landing page is `index.html`. All its words (note, shelves, tags) are in `pantry/words.js`.
 
 | # | App | Page title | Arcade folder | Source | Notes |
 |---|---|---|---|---|---|
