@@ -106,7 +106,7 @@ window.WORDS = {
       name: "Studio",
       apps: [
         { name: "Slipway", folder: "Kanban", line: "Freedom Studio's pipeline board for moving work along." },
-        { name: "Studio KPIs", folder: "kpi-dashboard", line: "the studio's numbers on one dashboard." },
+        { name: "Studio KPIs", folder: "kpi-dashboard", line: "a studio's numbers on one dashboard, shown with sample data." },
         { name: "Studio Brain Map", folder: "Network-Graph", line: "a map of how all the studio's work connects." },
         { name: "Overprint '27", folder: "Event-Site", line: "a site for an event." }
       ]
