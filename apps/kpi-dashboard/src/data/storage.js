@@ -22,6 +22,13 @@ export function saveJSON(key, value) {
   }
 }
 
+// Clears this app's settings only. Other apps on the same site keep theirs.
+export function clearSettings() {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(LS_PREFIX)).forEach((k) => localStorage.removeItem(k));
+  } catch { /* unavailable */ }
+}
+
 const DB_NAME = 'studio-kpi';
 const STORE = 'kv';
 let dbPromise = null;

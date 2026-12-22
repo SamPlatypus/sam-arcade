@@ -3,7 +3,7 @@
 
 import { generateSample } from './data/sample.js';
 import { serializeDataset, deserializeDataset } from './data/dataset.js';
-import { idbGet, idbSet, idbDelete, loadJSON, saveJSON } from './data/storage.js';
+import { idbGet, idbSet, idbDelete, loadJSON, saveJSON, clearSettings } from './data/storage.js';
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from './data/settings.js';
 import { DEFAULT_STATE, stateFromHash, stateToHash, sanitizeState, cloneState } from './state.js';
 import { computeView } from './view.js';
@@ -295,5 +295,5 @@ boot().catch((err) => {
   root.replaceChildren(h('div', { class: 'card', style: 'margin:24px' },
     h('h2', null, 'Something went wrong'),
     h('p', null, String(err?.message || err)),
-    h('button', { class: 'btn', type: 'button', onclick: () => { try { localStorage.clear(); } catch { /* unavailable */ } location.reload(); } }, 'Reset and reload')));
+    h('button', { class: 'btn', type: 'button', onclick: () => { clearSettings(); location.reload(); } }, 'Reset and reload')));
 });

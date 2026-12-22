@@ -3,7 +3,7 @@
 // `npm run build` rewrites VERSION and ASSETS below from the files on disk.
 
 /* build:start */
-const VERSION = '53ce76c1ee';
+const VERSION = 'e8f72e709b';
 const ASSETS = [
   './',
   './icons/apple-touch-icon.png',
@@ -48,7 +48,7 @@ const ASSETS = [
 const CACHE = `studio-kpi-${VERSION}`;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

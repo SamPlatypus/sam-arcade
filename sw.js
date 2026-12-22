@@ -1,7 +1,7 @@
 /* Keeps a copy of the landing page on the device so it opens with no signal.
    It only looks after the landing page. The apps in apps/ look after themselves.
-   The copy lives in IndexedDB because many of the apps clear every cache on the site
-   when they first install, which would wipe a normal one. */
+   The copy lives in IndexedDB so that another app on the same web address clearing
+   its caches can never take the landing page with it. */
 const FILES = ['./', 'pantry/pantry.css', 'pantry/words.js', 'pantry/drawings.js', 'pantry/forest.js', 'pantry/pantry.js', 'pantry/fonts/fondamento.woff2', 'pantry/fonts/alegreya-sans.woff2'];
 const home = new URL('./', self.registration.scope).href;
 const mine = new Set(FILES.map(f => new URL(f, home).href));

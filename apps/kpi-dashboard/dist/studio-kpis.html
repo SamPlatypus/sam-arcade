@@ -1436,6 +1436,13 @@ function saveJSON(key, value) {
   }
 }
 
+// Clears this app's settings only. Other apps on the same site keep theirs.
+function clearSettings() {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(LS_PREFIX)).forEach((k) => localStorage.removeItem(k));
+  } catch { /* unavailable */ }
+}
+
 const DB_NAME = 'studio-kpi';
 const STORE = 'kv';
 let dbPromise = null;
@@ -1468,7 +1475,7 @@ const idbGet = (key) => tx('readonly', (s) => s.get(key));
 const idbSet = (key, value) => tx('readwrite', (s) => s.put(value, key));
 const idbDelete = (key) => tx('readwrite', (s) => s.delete(key));
 
-return { loadJSON, saveJSON, idbGet, idbSet, idbDelete };
+return { loadJSON, saveJSON, clearSettings, idbGet, idbSet, idbDelete };
 })();
 // ---- src/data/settings.js
 const __m5 = (() => {
@@ -4870,7 +4877,7 @@ const __m27 = (() => {
 
 const { generateSample } = __m3;
 const { serializeDataset, deserializeDataset } = __m2;
-const { idbGet, idbSet, idbDelete, loadJSON, saveJSON } = __m4;
+const { idbGet, idbSet, idbDelete, loadJSON, saveJSON, clearSettings } = __m4;
 const { loadSettings, saveSettings, DEFAULT_SETTINGS } = __m5;
 const { DEFAULT_STATE, stateFromHash, stateToHash, sanitizeState, cloneState } = __m6;
 const { computeView } = __m9;
@@ -5162,7 +5169,7 @@ boot().catch((err) => {
   root.replaceChildren(h('div', { class: 'card', style: 'margin:24px' },
     h('h2', null, 'Something went wrong'),
     h('p', null, String(err?.message || err)),
-    h('button', { class: 'btn', type: 'button', onclick: () => { try { localStorage.clear(); } catch { /* unavailable */ } location.reload(); } }, 'Reset and reload')));
+    h('button', { class: 'btn', type: 'button', onclick: () => { clearSettings(); location.reload(); } }, 'Reset and reload')));
 });
 
 return { APP_VERSION };
