@@ -1,7 +1,7 @@
 /* Offline shell for installable / Play-packaged use.
    Navigations are network-first with a cached fallback.
    Hashed build assets are cache-first, then refreshed. */
-const CACHE = "helios-shell-v2";
+const CACHE = "arcade-helios-shell-v2";
 
 const SCOPE = new URL("./", self.location).pathname;
 const SHELL = [
@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("helios-shell-") && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("arcade-helios-shell-") && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -43,13 +43,13 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE).then((cache) => cache.put(SCOPE, copy));
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit || caches.match(SCOPE))),
+        .catch(() => caches.match(request, { cacheName: CACHE }).then((hit) => hit || caches.match(SCOPE, { cacheName: CACHE }))),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, { cacheName: CACHE }).then((cached) => {
       const fetched = fetch(request)
         .then((response) => {
           if (response.ok) {

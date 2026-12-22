@@ -6,6 +6,8 @@ The original repos aren't linked to this one, so later changes to either side do
 
 The landing page is `index.html`. All its words (note, shelves, tags) are in `pantry/words.js`.
 
+The arcade and the original apps share one web address, so each app's `sw.js` in here names its offline copy with `arcade-` at the front (the originals don't). If you copy a newer version of an app in, add that back, or the two will clear each other's offline copies.
+
 | # | App | Page title | Arcade folder | Source | Notes |
 |---|---|---|---|---|---|
 | 1 | aegis-run | AEGIS RUN | `apps/aegis-run/` | [SamPlatypus/aegis-run](https://github.com/SamPlatypus/aegis-run) @ `main` `live GitHub Pages site` | Built copy taken from the live GitHub Pages site. Paths changed so it runs from its arcade folder. |

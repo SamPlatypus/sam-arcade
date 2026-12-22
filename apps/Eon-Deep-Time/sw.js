@@ -1,4 +1,4 @@
-const CACHE = "eon-shell-v1";
+const CACHE = "arcade-eon-shell-v1";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -8,7 +8,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("eon-shell-") && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("arcade-eon-shell-") && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -30,10 +30,10 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(async () => {
-        const cached = await caches.match(req);
+        const cached = await caches.match(req, { cacheName: CACHE });
         if (cached) return cached;
         if (req.mode === "navigate") {
-          const shell = await caches.match("/");
+          const shell = await caches.match("/", { cacheName: CACHE });
           if (shell) return shell;
         }
         return new Response("Offline", { status: 503, headers: { "content-type": "text/plain" } });

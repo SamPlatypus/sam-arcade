@@ -1,7 +1,7 @@
 // Slipway service worker: precache the app shell, serve it cache-first so the
 // app works fully offline. One worker serves both views: the board (this
 // folder) and the network map (network/). Bump VERSION on every release.
-const VERSION = 'slipway-v1.2.0-3';
+const VERSION = 'arcade-slipway-v1.2.0-3';
 const SHELL = [
   './',
   'index.html',
@@ -61,7 +61,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('slipway-') && k !== VERSION).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith('arcade-slipway-') && k !== VERSION).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -78,10 +78,10 @@ self.addEventListener('fetch', (e) => {
     // The network map's page for network/ (also its frame inside the board);
     // the app shell for every other navigation (incl. ?action=new, ?share=1 …)
     const map = url.pathname.startsWith(new URL('network/', self.registration.scope).pathname);
-    e.respondWith(caches.match(map ? 'network/index.html' : 'index.html').then((r) => r || fetch(req)));
+    e.respondWith(caches.match(map ? 'network/index.html' : 'index.html', { cacheName: VERSION }).then((r) => r || fetch(req)));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
+  e.respondWith(caches.match(req, { ignoreSearch: true, cacheName: VERSION }).then((hit) => hit || fetch(req).then((res) => {
     if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
     return res;
   })));

@@ -1,6 +1,6 @@
 // Planet 3D service worker (generated at build time from src/sw-template.js).
 // Cache-first for everything the app needs, so it runs with no connection.
-const CACHE = 'planet3d-c38ffd5014d9';
+const CACHE = 'arcade-planet3d-c38ffd5014d9';
 const ASSETS = [
   "./",
   "./assets/index-C1a_3rZj.js",
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('planet3d-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arcade-planet3d-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -39,14 +39,14 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     // App shell: serve the cached page instantly, fall back to the network.
     event.respondWith(
-      caches.match(new URL('./index.html', self.registration.scope).href)
+      caches.match(new URL('./index.html', self.registration.scope).href, { cacheName: CACHE })
         .then((hit) => hit || fetch(req))
-        .catch(() => caches.match('./')),
+        .catch(() => caches.match('./', { cacheName: CACHE })),
     );
     return;
   }
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    caches.match(req, { ignoreSearch: true, cacheName: CACHE }).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
         if (res.ok && res.type === 'basic') {

@@ -3,7 +3,7 @@
 // the page then offers a one-tap reload into the new version.
 
 const VERSION = 'v1.0.0';
-const CACHE = `studio-brain-map-${VERSION}`;
+const CACHE = `arcade-studio-brain-map-${VERSION}`;
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith('studio-brain-map-') && k !== CACHE).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k.startsWith('arcade-studio-brain-map-') && k !== CACHE).map((k) => caches.delete(k)));
       await self.clients.claim();
     })(),
   );

@@ -1,5 +1,5 @@
 /* Offline cache for AEGIS RUN. Network-first, cache fallback. Registered in production only. */
-const CACHE = "aegis-run-v2";
+const CACHE = "arcade-aegis-run-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -9,7 +9,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key.startsWith("aegis-run-") && key !== CACHE).map((key) => caches.delete(key)));
+      await Promise.all(keys.filter((key) => key.startsWith("arcade-aegis-run-") && key !== CACHE).map((key) => caches.delete(key)));
       await self.clients.claim();
     })(),
   );

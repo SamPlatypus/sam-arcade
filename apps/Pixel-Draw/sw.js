@@ -1,7 +1,7 @@
 // Offline support: precache the whole app shell on install, then serve it
 // cache-first. Bump VERSION whenever any shipped file changes so clients pick
 // up the update (the page offers a one-tap "Update" when a new version waits).
-const VERSION = 'pixel-draw-v1.0.0';
+const VERSION = 'arcade-pixel-draw-v1.0.0';
 
 const PRECACHE = [
   './',
@@ -46,7 +46,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('pixel-draw-') && k !== VERSION).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith('arcade-pixel-draw-') && k !== VERSION).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });

@@ -11,8 +11,8 @@ const SOURCE = await readFile(new URL('sw.js', ROOT), 'utf8');
 const SCOPE = 'https://example.test/app/';
 const FILES = [...SOURCE.matchAll(/^ {2}'\.\/([^']+)': '[^']+',$/gm)].map((m) => m[1]);
 const VERSION = /const VERSION = '([^']+)'/.exec(SOURCE)?.[1] ?? '';
-const CACHE = `boids-frozen-${VERSION}`;
-const MARKER = 'boids-installed';
+const CACHE = `arcade-boids-frozen-${VERSION}`;
+const MARKER = 'arcade-boids-installed';
 
 class FakeCache {
   /** @type {Map<string, Response>} */
@@ -186,8 +186,8 @@ test('zero updates: a different version refuses to install without downloading a
 
 test('a device on an earlier, updating build moves to this one once, immediately', async () => {
   const caches = new FakeCacheStorage();
-  await caches.open('boids-v2'); // network-first build
-  await caches.open('boids-0123456789'); // cache-first, updating build
+  await caches.open('arcade-boids-v2'); // network-first build
+  await caches.open('arcade-boids-0123456789'); // cache-first, updating build
   await caches.open('another-app-on-this-origin');
   const sw = worker(network(), { caches, active: true });
   await sw.fire('install');

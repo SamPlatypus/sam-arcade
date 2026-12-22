@@ -1,7 +1,7 @@
 // Keeps Rainbow Gravity working with no signal.
 // First visit saves every file; after that the app opens from the saved copy instantly
 // and quietly picks up any newer version in the background for next time.
-const CACHE = 'rainbow-gravity-v1';
+const CACHE = 'arcade-rainbow-gravity-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('rainbow-gravity-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arcade-rainbow-gravity-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

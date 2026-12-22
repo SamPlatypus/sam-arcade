@@ -2,7 +2,7 @@
  * Offline support: precache the whole app on install, then serve it cache-first.
  * Bump VERSION whenever any file changes so installed copies update.
  */
-var VERSION = 'theremin-v1';
+var VERSION = 'arcade-theremin-v1';
 var ASSETS = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (keys) {
-        return Promise.all(keys.filter(function (k) { return k.startsWith('theremin-') && k !== VERSION; })
+        return Promise.all(keys.filter(function (k) { return k.startsWith('arcade-theremin-') && k !== VERSION; })
           .map(function (k) { return caches.delete(k); }));
       })
       .then(function () { return self.clients.claim(); })
@@ -44,7 +44,7 @@ self.addEventListener('fetch', function (event) {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then(function (hit) {
+      caches.match('./index.html', { cacheName: VERSION }).then(function (hit) {
         return hit || fetch(req);
       })
     );
@@ -52,7 +52,7 @@ self.addEventListener('fetch', function (event) {
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
+    caches.match(req, { ignoreSearch: true, cacheName: VERSION }).then(function (hit) {
       if (hit) return hit;
       return fetch(req).then(function (res) {
         if (res && res.ok && res.type === 'basic') {

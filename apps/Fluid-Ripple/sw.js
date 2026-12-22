@@ -5,7 +5,7 @@
  * when a new version has been downloaded in the background.
  */
 const VERSION = '1.0.0';
-const CACHE = `fluid-ripple-${VERSION}`;
+const CACHE = `arcade-fluid-ripple-${VERSION}`;
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('fluid-ripple-') && k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith('arcade-fluid-ripple-') && k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });

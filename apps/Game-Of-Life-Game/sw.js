@@ -1,6 +1,6 @@
 // Offline support for Game of Life.
 // Serves the saved copy straight away, then quietly fetches any update for next time.
-const CACHE = 'game-of-life-v1';
+const CACHE = 'arcade-game-of-life-v1';
 const FILES = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('game-of-life-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arcade-game-of-life-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

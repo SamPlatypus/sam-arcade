@@ -1,6 +1,6 @@
 /* Auralis offline service worker (generated at build time from sw/sw-template.js). */
 const VERSION = '9fab70175a6f';
-const CACHE = `auralis-${VERSION}`;
+const CACHE = `arcade-auralis-${VERSION}`;
 const ASSETS = [
   "./",
   "assets/index-D2h8Zt0-.css",
@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(
-        keys.filter((k) => k.startsWith('auralis-') && k !== CACHE).map((k) => caches.delete(k)),
+        keys.filter((k) => k.startsWith('arcade-auralis-') && k !== CACHE).map((k) => caches.delete(k)),
       );
       await self.clients.claim();
     })(),

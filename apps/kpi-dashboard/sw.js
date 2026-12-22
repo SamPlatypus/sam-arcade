@@ -45,7 +45,7 @@ const ASSETS = [
 ];
 /* build:end */
 
-const CACHE = `studio-kpi-${VERSION}`;
+const CACHE = `arcade-studio-kpi-${VERSION}`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -54,7 +54,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('studio-kpi-') && k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith('arcade-studio-kpi-') && k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });

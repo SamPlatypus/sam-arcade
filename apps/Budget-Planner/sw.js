@@ -2,7 +2,7 @@
 // connection. Bump VERSION whenever any file in ASSETS changes.
 
 const VERSION = 'v1.0.0';
-const CACHE = `budget-planner-${VERSION}`;
+const CACHE = `arcade-budget-planner-${VERSION}`;
 
 const ASSETS = [
   './',
@@ -50,7 +50,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((k) => k.startsWith('budget-planner-') && k !== CACHE)
+        .filter((k) => k.startsWith('arcade-budget-planner-') && k !== CACHE)
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
   // Navigations always get the app shell (it routes with #hashes).
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html', { ignoreSearch: true })
+      caches.match('./index.html', { ignoreSearch: true, cacheName: CACHE })
         .then((cached) => cached || fetch(request)),
     );
     return;
@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
 
   // Cache first, then network; anything new from our origin is cached too.
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+    caches.match(request, { ignoreSearch: true, cacheName: CACHE }).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         if (response.ok && response.type === 'basic') {

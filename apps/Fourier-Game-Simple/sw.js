@@ -2,7 +2,7 @@
 // The first visit saves the whole app; after that it opens from this cache with
 // no network. When online, a newer version is fetched in the background and
 // shows up the next time the app is opened.
-const CACHE = 'fourier-toy-v1';
+const CACHE = 'arcade-fourier-toy-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -21,7 +21,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fourier-toy-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arcade-fourier-toy-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -36,5 +36,5 @@ self.addEventListener('fetch', (event) => {
     return res;
   });
   event.waitUntil(network.then(() => {}, () => {}));
-  event.respondWith(caches.match(key, { ignoreSearch: true }).then((hit) => hit || network));
+  event.respondWith(caches.match(key, { ignoreSearch: true, cacheName: CACHE }).then((hit) => hit || network));
 });

@@ -2,7 +2,7 @@
 // Offline-first service worker: everything the app needs is precached on
 // install and served from the cache; the network is never required.
 const VERSION = 'ceb99ef9aa82';
-const CACHE = 'star-sky-' + VERSION;
+const CACHE = 'arcade-star-sky-' + VERSION;
 const ASSETS = [
   "./",
   "./index.html",
@@ -47,7 +47,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('star-sky-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arcade-star-sky-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -58,9 +58,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    caches.match(req, { ignoreSearch: true, cacheName: CACHE }).then((hit) => {
       if (hit) return hit;
-      if (req.mode === 'navigate') return caches.match('./index.html').then((page) => page || fetch(req));
+      if (req.mode === 'navigate') return caches.match('./index.html', { cacheName: CACHE }).then((page) => page || fetch(req));
       return fetch(req);
     }),
   );

@@ -1,6 +1,6 @@
 // Keeps a copy of Gem Maze on the phone so it opens with no signal.
 // Online: loads the newest version from GitHub and refreshes the copy. Offline: uses the copy.
-const CACHE = 'gem-maze-v1';
+const CACHE = 'arcade-gem-maze-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('gem-maze-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('arcade-gem-maze-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
         if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })
-        .then(hit => hit || caches.match('./index.html')))
+      .catch(() => caches.match(e.request, { ignoreSearch: true, cacheName: CACHE })
+        .then(hit => hit || caches.match('./index.html', { cacheName: CACHE })))
   );
 });
